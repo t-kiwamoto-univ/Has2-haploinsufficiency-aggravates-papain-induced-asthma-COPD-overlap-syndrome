@@ -1,0 +1,116 @@
+[README.md](https://github.com/user-attachments/files/30693425/README.md)
+# Comprehensive Analytical Pipeline for HAS2 Profibrotic Hub and Systemic Phenotypes
+
+This repository contains the official, integrated computational pipeline used in our manuscript:
+
+**"Has2 deficiency exacerbates papain-induced asthma-COPD overlap syndrome independently of Type 2 cytokines in mice"**  
+*Authors: Zhenting Wei, Takumi Kiwamoto\*, Masashi Matsuyama, Kengo Nishino, Kai Kawashima, Kodai Ueda, Yuki Yabuuchi, Kai Yazaki, Kazufuni Yoshida, Yuko Morishima, Nobuyuki Hizawa\**  
+*Journal: Submitted to Frontiers in Immunology*  
+*Status: Under review*  
+
+> **Note:** The permanent Zenodo DOI and published paper URL will be integrated upon official acceptance of the manuscript.
+
+---
+
+## Overview
+
+This repository provides all code and analytical workflows required for full computational reproducibility of our study investigating the *HAS2* profibrotic hub and its systemic functional impact. The analysis is structured into two main arms:
+
+1. **Spatial Transcriptomics (Photo-PIC):** Quality control, Harmony integration, cell type annotation, local spatial association (LISA), double-positive niche composition analysis, and dynamic Ligand-Receptor (LR) screening.
+2. **Genetic Epidemiology & Functional Genomics:** Bayesian genetic colocalization, single-instrument and phenome-wide Mendelian Randomization (MR), and Phenome-Wide Association Screening (PheWAS) across OpenGWAS traits.
+
+---
+
+## Biological & Statistical Philosophy
+
+To ensure rigorous scientific integrity and adhere to the peer-review standards expected by *Frontiers in Immunology*, this pipeline implements strict analytical safeguards:
+
+* **Pseudoreplication Elimination:** For spatial transcriptomics with limited sample size ($n=2$ anatomical sections per group), inferential P-values are intentionally disabled to avoid statistical pseudoreplication. Candidate screening relies on robust descriptive statistics (`HP_Min > WP_Max`) and explicit replicate overlays.
+* **Data-Driven Colocalization:** Top causal variants are automatically parsed from Bayesian `coloc` posterior probabilities (PP.H4) without subjective visual bias, plotted using continuous perceptually uniform color scales (Viridis Plasma).
+* **Symmetric MR Visualization:** Odds Ratios (OR) in MR forest plots are displayed on a base-10 logarithmic scale (`scale_x_log10()`), ensuring visually symmetric representation of protective and risk-increasing effects around the null line.
+* **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) to maintain 100% directional transparency across human traits.
+* **Transparent Single-Instrument MR Logging:** For single-SNP instruments ($nsnp=1$), heterogeneity (`mr_heterogeneity()`) and pleiotropy (`mr_pleiotropy_test()`) evaluations are explicitly executed and logged (as `N/A`) to prove analytical completeness to reviewers.
+* **STROBE-MR Compliance:** Instrument strength is validated via variance explained and F-statistics ($F > 10$) to safeguard against weak instrument bias.
+
+---
+
+## Global Directory & Repository Structure
+
+The project utilizes universal relative pathing (`./data/`) for seamless cross-platform execution across Windows, macOS, and Linux.
+
+```text
+.
+├── README.md                                              # Top-level master documentation
+├── Photo_PIC_1_analyze_photopic_spatial.py                # Spatial QC, Harmony integration & clustering
+├── Photo_PIC_2_annotate_photopic_spatial.py               # Spatial cell annotation
+├── Photo_PIC_3_High-Throughput_Cell_Type_Composition.py   # Stacked bar charts of cell proportions
+├── Photo_PIC_4_Fig3_Spatial_Colocalization_Proof.py       # Spatial LISA co-localization proofs
+├── Photo_PIC_5_HeatMap.py                                 # Expression heatmaps
+├── Photo_PIC_6_Spatial_LISA_Co-localization_Analysis.py   # Local indicators of spatial association
+├── Photo_PIC_7_Spatial_Niche_Composition_Analysis.py      # Double-positive niche composition
+├── Photo_PIC_8_LR_Screening_Fibroblast.py                 # Ligand-Receptor screening (Fibroblast)
+├── Photo_PIC_9_LR_Screening_Treg.py                       # Ligand-Receptor screening (Treg)
+├── Fig6ABC_coloc.R                                        # Bayesian coloc visualization (LocusZoom & Scatter)
+├── Fig6DE_MR.R                                            # MR Forest plot generator (Log10 scale)
+├── Table2_MR.R                                            # Single-instrument MR execution & reporting
+├── TableS7_MR.R                                           # Robust PheWAS-MR screening across 23 traits
+├── 1_PheWAS_Extraction.R                                  # OpenGWAS PheWAS extraction (with checkpoints)
+├── 2_PheWAS_Alignment_Export.R                            # Downregulating allele alignment & export
+└── data/                                                  # Shared input/output data directory
+```
+
+---
+
+## Pipeline Modules & Manuscript Mapping
+
+| Manuscript Target | Analytical Description | Primary Script(s) | Platform |
+| :--- | :--- | :--- | :--- |
+| **Figure 3** | Photo-PIC Spatial QC, Cell Composition & LISA Colocalization | `Photo_PIC_1_*` to `Photo_PIC_7_*` | Python |
+| **Figure 6A–C** | Bayesian Colocalization (HAS2 eQTL & FEV1/FVC GWAS) | `Fig6ABC_coloc.R` | R |
+| **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
+| **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
+| **Table S7** | Systemic PheWAS-MR Matrix and F-statistics | `TableS7_MR.R` | R |
+| **Tables S8–S9** | Harmonized PheWAS Summary Tables (rs34048318 & rs10505411) | `1_PheWAS_*`, `2_PheWAS_*` | R |
+
+---
+
+## Critical Configured Constants
+
+Core mathematical thresholds are standardized and explicitly declared across scripts:
+* **`N_NEIGHBORS = 6`**: Standard physical neighbor definition for hexagonal Visium coordinate grids.
+* **`EPSILON` / `EPSILON_Z = 1e-9`**: Numerical stability constant integrated into Z-score standardizations.
+* **`EPSILON_LOG2FC = 1e-3`**: Pseudo-count preventing zero-division singularities during Log2FC calculations.
+* **`MIN_EXPR_THRESHOLD = 0.05`**: Filtering threshold to exclude technical noise.
+
+---
+
+## System Requirements & Prerequisites
+
+### Python Dependencies (v3.8+)
+```bash
+pip install numpy pandas scipy anndata scanpy harmonypy squidpy matplotlib seaborn
+```
+
+### R Dependencies
+```R
+install.packages(c("ggplot2", "dplyr", "patchwork", "viridis", "ggrepel", "tidyr", "readr", "stringr", "forcats"))
+
+# External packages required from API/GitHub:
+# remotes::install_github("MRCIEU/TwoSampleMR")
+# remotes::install_github("MRCIEU/ieugwasr")
+```
+
+---
+
+## ⚠️ Security Notice (OpenGWAS API Token)
+
+Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a personal JSON Web Token (JWT).
+* **DO NOT** commit your active JWT token to this or any public repository.
+* Populate `[YOUR_API_TOKEN_HERE]` locally in your R environment prior to script execution.
+
+---
+
+## License & Data Availability
+
+* **License:** This project is open-source and software components are licensed under the [MIT License](LICENSE).
+* **Data Availability:** The raw and processed spatial transcriptomics datasets supporting the findings of this study are being deposited in the DNA Data Bank of Japan (DDBJ DRA/GEA; supported by AMED) / NCBI Gene Expression Omnibus (GEO) and will be made publicly available upon manuscript publication (Accession ID: Pending). Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the `./data/` folder upon execution.
