@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/30693425/README.md)
+[README.md](https://github.com/user-attachments/files/30849088/README.md)
 # Comprehensive Analytical Pipeline for HAS2 Profibrotic Hub and Systemic Phenotypes
 
 This repository contains the official, integrated computational pipeline used in our manuscript:
@@ -16,7 +16,7 @@ This repository contains the official, integrated computational pipeline used in
 
 This repository provides all code and analytical workflows required for full computational reproducibility of our study investigating the *HAS2* profibrotic hub and its systemic functional impact. The analysis is structured into two main arms:
 
-1. **Spatial Transcriptomics (Photo-PIC):** Quality control, Harmony integration, cell type annotation, local spatial association (LISA), double-positive niche composition analysis, and dynamic Ligand-Receptor (LR) screening.
+1. **Spatial Transcriptomics (RNA-seqFISH):** Quality control, Harmony integration, cell type annotation, local spatial association (LISA), double-positive niche composition analysis, and dynamic Ligand-Receptor (LR) screening.
 2. **Genetic Epidemiology & Functional Genomics:** Bayesian genetic colocalization, single-instrument and phenome-wide Mendelian Randomization (MR), and Phenome-Wide Association Screening (PheWAS) across OpenGWAS traits.
 
 ---
@@ -40,23 +40,23 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 
 ```text
 .
-├── README.md                                              # Top-level master documentation
-├── Photo_PIC_1_analyze_photopic_spatial.py                # Spatial QC, Harmony integration & clustering
-├── Photo_PIC_2_annotate_photopic_spatial.py               # Spatial cell annotation
-├── Photo_PIC_3_High-Throughput_Cell_Type_Composition.py   # Stacked bar charts of cell proportions
-├── Photo_PIC_4_Fig3_Spatial_Colocalization_Proof.py       # Spatial LISA co-localization proofs
-├── Photo_PIC_5_HeatMap.py                                 # Expression heatmaps
-├── Photo_PIC_6_Spatial_LISA_Co-localization_Analysis.py   # Local indicators of spatial association
-├── Photo_PIC_7_Spatial_Niche_Composition_Analysis.py      # Double-positive niche composition
-├── Photo_PIC_8_LR_Screening_Fibroblast.py                 # Ligand-Receptor screening (Fibroblast)
-├── Photo_PIC_9_LR_Screening_Treg.py                       # Ligand-Receptor screening (Treg)
-├── Fig6ABC_coloc.R                                        # Bayesian coloc visualization (LocusZoom & Scatter)
-├── Fig6DE_MR.R                                            # MR Forest plot generator (Log10 scale)
-├── Table2_MR.R                                            # Single-instrument MR execution & reporting
-├── TableS7_MR.R                                           # Robust PheWAS-MR screening across 23 traits
-├── 1_PheWAS_Extraction.R                                  # OpenGWAS PheWAS extraction (with checkpoints)
-├── 2_PheWAS_Alignment_Export.R                            # Downregulating allele alignment & export
-└── data/                                                  # Shared input/output data directory
+├── README.md                                                                  # Top-level master documentation
+├── 1_analyze_rnaseqfish_spatial.py                                            # Spatial QC, Harmony integration & clustering
+├── 2_annotate_rnaseqfish_spatial.py                                           # Spatial cell annotation
+├── 3_High-Throughput_Cell_Type_Composition_Analysis.py                        # Stacked bar charts of cell proportions
+├── 4_Fig3_Spatial_Colocalization_Proof.py                                     # Spatial LISA co-localization proofs
+├── 5_HeatMap.py                                                               # Expression heatmaps
+├── 6_Spatial_LISA_Co-localization_Analysis.py                                 # Local indicators of spatial association
+├── 7_Spatial_Niche_Composition_Analysis.py                                    # Double-positive niche composition
+├── 8_Fig4A_fibroblast_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py # Ligand-Receptor screening (Fibroblast)
+├── 9_Fig4B_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py          # Ligand-Receptor screening (Treg)
+├── Fig6ABC_coloc.R                                                            # Bayesian coloc visualization (LocusZoom & Scatter)
+├── Fig6DE_MR.R                                                                # MR Forest plot generator (Log10 scale)
+├── Table2_MR.R                                                                # Single-instrument MR execution & reporting
+├── TableS7_MR.R                                                               # Robust PheWAS-MR screening across 23 traits
+├── 1_PheWAS_Extraction.R                                                      # OpenGWAS PheWAS extraction (with checkpoints)
+├── 2_PheWAS_Alignment_Export.R                                                # Downregulating allele alignment & export
+└── data/                                                                      # Shared input/output data directory
 ```
 
 ---
@@ -65,7 +65,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 
 | Manuscript Target | Analytical Description | Primary Script(s) | Platform |
 | :--- | :--- | :--- | :--- |
-| **Figure 3** | Photo-PIC Spatial QC, Cell Composition & LISA Colocalization | `Photo_PIC_1_*` to `Photo_PIC_7_*` | Python |
+| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Colocalization | `1_*` to `7_*` | Python |
 | **Figure 6A–C** | Bayesian Colocalization (HAS2 eQTL & FEV1/FVC GWAS) | `Fig6ABC_coloc.R` | R |
 | **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
 | **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
