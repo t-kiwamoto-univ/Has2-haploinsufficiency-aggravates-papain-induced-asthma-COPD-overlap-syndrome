@@ -1,14 +1,22 @@
-[README.md](https://github.com/user-attachments/files/30849088/README.md)
+[README.md](https://github.com/user-attachments/files/30849400/README.md)
 # Comprehensive Analytical Pipeline for HAS2 Profibrotic Hub and Systemic Phenotypes
 
 This repository contains the official, integrated computational pipeline used in our manuscript:
 
 **"Has2 deficiency exacerbates papain-induced asthma-COPD overlap syndrome independently of Type 2 cytokines in mice"**  
-*Authors: Zhenting Wei, Takumi Kiwamoto\*, Masashi Matsuyama, Kengo Nishino, Kai Kawashima, Kodai Ueda, Yuki Yabuuchi, Kai Yazaki, Kazufuni Yoshida, Yuko Morishima, Nobuyuki Hizawa\**  
+*Authors:* Zhenting Wei$^{1,2}$, Takumi Kiwamoto$^{1*}$, Masashi Matsuyama$^{1}$, Kengo Nishino$^{1}$, Kai Kawashima$^{1}$, Kodai Ueda$^{1}$, Yuki Yabuuchi$^{1}$, Kai Yazaki$^{1}$, Kazufuni Yoshida$^{1}$, Yuko Morishima$^{1}$, Yuma Ito$^{3}$, Kosuke Tomimatsu$^{4}$, Yasuyuki Ohkawa$^{5}$, Nobuyuki Hizawa$^{1}$  
+
+*Affiliations:*
+1. *Department of Pulmonary Medicine, Institute of Medicine, University of Tsukuba, Tsukuba, Japan*
+2. *Department of Pulmonary Medicine, Doctoral Program in Medical Sciences, Graduate School of Comprehensive Human Sciences, University of Tsukuba, Tsukuba, Ibaraki, Japan*
+3. *High-Depth Omics Initiatives for Innovation, Joint Research Department, Medical Institute of Bioregulation, Kyushu University, Fukuoka, Japan*
+4. *Division of Pathological Genomics, Medical Institute of Bioregulation, Kyushu University, Fukuoka, Japan*
+5. *Division of Transcriptomics, Medical Institute of Bioregulation, Kyushu University, Fukuoka, Japan*
+
 *Journal: Submitted to Frontiers in Immunology*  
 *Status: Under review*  
 
-> **Note:** The permanent Zenodo DOI and published paper URL will be integrated upon official acceptance of the manuscript.
+> **Note:** The permanent Zenodo/GEO DOIs and published paper URL will be fully integrated upon official acceptance of the manuscript.
 
 ---
 
@@ -112,5 +120,9 @@ Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a
 
 ## License & Data Availability
 
-* **License:** This project is open-source and software components are licensed under the [MIT License](LICENSE).
-* **Data Availability:** The raw and processed spatial transcriptomics datasets supporting the findings of this study are being deposited in the DNA Data Bank of Japan (DDBJ DRA/GEA; supported by AMED) / NCBI Gene Expression Omnibus (GEO) and will be made publicly available upon manuscript publication (Accession ID: Pending). Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the `./data/` folder upon execution.
+* **License:** This project is open-source and its software components are licensed under the [MIT License](LICENSE).
+* **Data Availability:** 
+  * **Processed Spatial Data:** The processed spatial transcriptomics datasets generated in this study have been deposited in the NCBI Gene Expression Omnibus (GEO) database under accession number GSEXXXXXX. 
+  * **Raw Imaging Data:** Due to their large file sizes, the raw RNA-seqFISH image data are currently being prepared for deposition in a generalist repository (e.g., Zenodo) and will be made publicly available prior to publication. 
+  * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure ([https://gwas.mrcieu.ac.uk/](https://gwas.mrcieu.ac.uk/)).
+  * **Execution:** Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the `./data/` folder upon execution.
