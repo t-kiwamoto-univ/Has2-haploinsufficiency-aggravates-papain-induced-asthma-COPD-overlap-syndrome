@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/30849400/README.md)
+[README.md](https://github.com/user-attachments/files/30882315/README.md)
 # Comprehensive Analytical Pipeline for HAS2 Profibrotic Hub and Systemic Phenotypes
 
 This repository contains the official, integrated computational pipeline used in our manuscript:
@@ -16,7 +16,7 @@ This repository contains the official, integrated computational pipeline used in
 *Journal: Submitted to Frontiers in Immunology*  
 *Status: Under review*  
 
-> **Note:** The permanent Zenodo/GEO DOIs and published paper URL will be fully integrated upon official acceptance of the manuscript.
+> **Note:** The permanent GEO DOIs and published paper URL will be fully integrated upon official acceptance of the manuscript.
 
 ---
 
@@ -123,6 +123,6 @@ Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a
 * **License:** This project is open-source and its software components are licensed under the [MIT License](LICENSE).
 * **Data Availability:** 
   * **Processed Spatial Data:** The processed spatial transcriptomics datasets generated in this study have been deposited in the NCBI Gene Expression Omnibus (GEO) database under accession number GSEXXXXXX. 
-  * **Raw Imaging Data:** Due to their large file sizes, the raw RNA-seqFISH image data are currently being prepared for deposition in a generalist repository (e.g., Zenodo) and will be made publicly available prior to publication. 
+  * **Raw Imaging Data:** Due to their exceptionally large file size (approximately 2.5 TB), the raw multiplexed RNA-seqFISH image data are not hosted in a public online repository. However, they are securely archived and are available from the corresponding author upon reasonable request (e.g., via physical hard drive transfer).
   * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure ([https://gwas.mrcieu.ac.uk/](https://gwas.mrcieu.ac.uk/)).
   * **Execution:** Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the `./data/` folder upon execution.
