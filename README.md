@@ -56,8 +56,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── 5_HeatMap.py                                                               # Expression heatmaps
 ├── 6_Spatial_LISA_Co-localization_Analysis.py                                 # Local indicators of spatial association
 ├── 7_Spatial_Niche_Composition_Analysis.py                                    # Double-positive niche composition
-├── 8_Fig4A_fibroblast_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py # Ligand-Receptor screening (Fibroblast)
-├── 9_Fig4B_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py          # Ligand-Receptor screening (Treg)
+├── 8_discover_niche_signals_and_plot_Fig4.py　　　　　　　　　　　　　　　　　　 # Ligand-Receptor screening (Fibroblast, Treg)
 ├── Fig6ABC_coloc.R                                                            # Bayesian coloc visualization (LocusZoom & Scatter)
 ├── Fig6DE_MR.R                                                                # MR Forest plot generator (Log10 scale)
 ├── Table2_MR.R                                                                # Single-instrument MR execution & reporting
@@ -73,7 +72,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 
 | Manuscript Target | Analytical Description | Primary Script(s) | Platform |
 | :--- | :--- | :--- | :--- |
-| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Colocalization | `1_*` to `7_*` | Python |
+| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Colocalization | `1_*` to `8_*` | Python |
 | **Figure 6A–C** | Bayesian Colocalization (HAS2 eQTL & FEV1/FVC GWAS) | `Fig6ABC_coloc.R` | R |
 | **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
 | **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
