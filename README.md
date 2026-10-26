@@ -1,9 +1,9 @@
-[README.md](https://github.com/user-attachments/files/30909606/README.md)
+[README.md](https://github.com/user-attachments/files/33948830/README.md)
 # Comprehensive Analytical Pipeline for HAS2 Profibrotic Hub and Systemic Phenotypes
 
 This repository contains the official, integrated computational pipeline used in our manuscript:
 
-**"Has2 deficiency exacerbates papain-induced asthma-COPD overlap syndrome independently of Type 2 cytokines in mice"**  
+**"Has2 haploinsufficiency aggravates papain-induced asthma-COPD overlap syndrome without upregulating canonical Type 2 cytokines in mice"**  
 *Authors:* Zhenting Wei$^{1,2}$, Takumi Kiwamoto$^{1*}$, Masashi Matsuyama$^{1}$, Kengo Nishino$^{1}$, Kai Kawashima$^{1}$, Kodai Ueda$^{1}$, Yuki Yabuuchi$^{1}$, Kai Yazaki$^{1}$, Kazufuni Yoshida$^{1}$, Yuko Morishima$^{1}$, Yuma Ito$^{3}$, Kosuke Tomimatsu$^{4}$, Yasuyuki Ohkawa$^{5}$, Nobuyuki Hizawa$^{1}$  
 
 *Affiliations:*
@@ -34,7 +34,7 @@ This repository provides all code and analytical workflows required for full com
 To ensure rigorous scientific integrity and adhere to the peer-review standards expected by *Frontiers in Immunology*, this pipeline implements strict analytical safeguards:
 
 * **Pseudoreplication Elimination:** For spatial transcriptomics with limited sample size ($n=2$ anatomical sections per group), inferential P-values are intentionally disabled to avoid statistical pseudoreplication. Candidate screening relies on robust descriptive statistics (`HP_Min > WP_Max`) and explicit replicate overlays.
-* **Data-Driven Colocalization:** Top causal variants are automatically parsed from Bayesian `coloc` posterior probabilities (PP.H4) without subjective visual bias, plotted using continuous perceptually uniform color scales (Viridis Plasma).
+* **Data-Driven Discovery & Transparency:** Candidate ligand-receptor (LR) signals are automatically extracted via a fully unbiased Python pipeline querying the OmniPath database, eliminating manual target selection (cherry-picking) and hardcoding.
 * **Symmetric MR Visualization:** Odds Ratios (OR) in MR forest plots are displayed on a base-10 logarithmic scale (`scale_x_log10()`), ensuring visually symmetric representation of protective and risk-increasing effects around the null line.
 * **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) to maintain 100% directional transparency across human traits.
 * **Transparent Single-Instrument MR Logging:** For single-SNP instruments ($nsnp=1$), heterogeneity (`mr_heterogeneity()`) and pleiotropy (`mr_pleiotropy_test()`) evaluations are explicitly executed and logged (as `N/A`) to prove analytical completeness to reviewers.
@@ -52,11 +52,13 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── 1_analyze_rnaseqfish_spatial.py                                            # Spatial QC, Harmony integration & clustering
 ├── 2_annotate_rnaseqfish_spatial.py                                           # Spatial cell annotation
 ├── 3_High-Throughput_Cell_Type_Composition_Analysis.py                        # Stacked bar charts of cell proportions
-├── 4_Fig3_Spatial_Colocalization_Proof.py                                     # Spatial LISA co-localization proofs
+├── 4_Fig3_Spatial_Colocalization_Proof_2.py                                   # Spatial LISA co-localization proofs
 ├── 5_HeatMap.py                                                               # Expression heatmaps
 ├── 6_Spatial_LISA_Co-localization_Analysis.py                                 # Local indicators of spatial association
 ├── 7_Spatial_Niche_Composition_Analysis.py                                    # Double-positive niche composition
-├── 8_discover_niche_signals_and_plot_Fig4.py　　　　　　　　　　　　　　　　　　 # Ligand-Receptor screening (Fibroblast, Treg)
+├── 8_discover_niche_signals_and_plot_Fig4.py                                  # Ligand-Receptor dynamic screening & compact plotting
+├── FigS8-9_generate_high_mag_overlays_other_targets.py                        # Automated generation of anatomical niche overlays for S8/S9
+├── Fig5_S13_HPA.r                                                             # HPA Single-cell transcriptomics dot plots
 ├── Fig6ABC_coloc.R                                                            # Bayesian coloc visualization (LocusZoom & Scatter)
 ├── Fig6DE_MR.R                                                                # MR Forest plot generator (Log10 scale)
 ├── Table2_MR.R                                                                # Single-instrument MR execution & reporting
@@ -72,7 +74,10 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 
 | Manuscript Target | Analytical Description | Primary Script(s) | Platform |
 | :--- | :--- | :--- | :--- |
-| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Colocalization | `1_*` to `8_*` | Python |
+| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Colocalization | `1_*` to `7_*` | Python |
+| **Figure 4 & Table S3** | Dynamic OmniPath LR Screening & Compact Plotting | `8_discover_niche_signals_and_plot_Fig4.py` | Python |
+| **Figure S8 & S9** | High-Mag Anatomical Niche Merged Overlays (Mmp9 & Clec10a) | `FigS8-9_generate_high_mag_overlays_other_targets.py` | Python |
+| **Figure 5 & S13** | Systemic Cell-Type Specificity (HPA Data) | `Fig5_S13_HPA.r` | R |
 | **Figure 6A–C** | Bayesian Colocalization (HAS2 eQTL & FEV1/FVC GWAS) | `Fig6ABC_coloc.R` | R |
 | **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
 | **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
@@ -95,7 +100,7 @@ Core mathematical thresholds are standardized and explicitly declared across scr
 
 ### Python Dependencies (v3.8+)
 ```bash
-pip install numpy pandas scipy anndata scanpy harmonypy squidpy matplotlib seaborn
+pip install numpy pandas scipy anndata scanpy harmonypy squidpy matplotlib seaborn scikit-learn
 ```
 
 ### R Dependencies
@@ -121,7 +126,7 @@ Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a
 
 * **License:** This project is open-source and its software components are licensed under the [MIT License](LICENSE).
 * **Data Availability:** 
-  * **Processed Spatial Data:** The processed spatial transcriptomics datasets generated in this study have been deposited in the NCBI Gene Expression Omnibus (GEO) database under accession number GSE343246. The dataset will be fully accessible to the public upon publication.
+  * **Processed Spatial Data:** The processed spatial transcriptomics datasets generated in this study have been deposited in the NCBI Gene Expression Omnibus (GEO) database under accession number **GSE343246**. The dataset will be fully accessible to the public upon publication.
   * **Raw Imaging Data:** Due to their exceptionally large file size (approximately 2.5 TB), the raw multiplexed RNA-seqFISH image data are not hosted in a public online repository. However, they are securely archived and are available from the corresponding author upon reasonable request (e.g., via physical hard drive transfer).
   * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure (https://gwas.mrcieu.ac.uk/).
-  * **Execution:** To reproduce the spatial transcriptomics analysis, download the processed AnnData object (038-1_annotated_final.h5ad) from GEO (GSE343246) and place it directly into the ./data/ directory. Upon executing the provided Python scripts, all analytical outputs (processed CSV summary tables and high-resolution vectorized graphics) will be automatically generated and saved into the ./data/Spatial_Feature_Plots/ folder.
+  * **Execution:** Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the appropriate output folders upon execution.
