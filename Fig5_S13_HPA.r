@@ -141,6 +141,6 @@ p_B <- ggplot(df_long, aes(x = Gene, y = Cell_Name)) +
 # 6. Export High-Resolution Figures
 # ------------------------------------------------------------------------------
 ggsave("Figure5_Relative_MaxNorm.pdf", plot = p_A, width = 9.5, height = 11.0, device = cairo_pdf)
-ggsave("FigureS11_Absolute_Log2.pdf",   plot = p_B, width = 9.5, height = 11.0, device = cairo_pdf)
+ggsave("FigureS13_Absolute_Log2.pdf",   plot = p_B, width = 9.5, height = 11.0, device = cairo_pdf)
 
 print("Visualization complete. High-resolution PDF files have been generated.")
