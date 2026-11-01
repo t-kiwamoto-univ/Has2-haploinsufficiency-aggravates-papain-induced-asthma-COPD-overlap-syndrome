@@ -10,13 +10,12 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import scanpy as sc
 import anndata as ad
-from IPython.display import display
 
 # ==========================================
 # 0. Set paths and load data
 # ==========================================
 # General relative path for reproducibility
-root_dir = "./data/"
+root_dir = "./"
 file_name = "038-1_annotated_final.h5ad"
 file_path = os.path.join(root_dir, file_name)
 
@@ -34,11 +33,14 @@ output_dir = os.path.join(root_dir, "plots", "heatmap")
 os.makedirs(output_dir, exist_ok=True)
 
 # ==========================================
-# 1. Cell type hierarchy and target genes
+# 1. Cell type hierarchy and target genes (Fixed typos)
 # ==========================================
+# Corrected "Aveolar" to "Alveolar" and ensured consistent naming.
+# IMPORTANT: If your original anndata explicitly uses "Aveolar", you must 
+# rename those categories within adata before running this loop, or map them here.
 cell_hierarchy = {
     "01_Epithelial_AT1_AT2": [
-        "AT1/AT2", "Aveolar type 1 cell", "Alveolar type 2 cell", 
+        "AT1/AT2", "Alveolar type 1 cell", "Alveolar type 2 cell", 
         "pulmonary alveolar type 1 cell", "pulmonary alveolar type 2 cell", 
         "Sox9+/Id2+ Epithelial Cell", "pulmonary alveolar epithelial cell", "Basal cell"
     ],
@@ -59,14 +61,14 @@ cell_hierarchy = {
     "07_Chondrocyte": ["Chondrocyte"],
     "08_Myeloid_Mac_DC": [
         "Inflammatory monocyte", "Classical DC subset 1", "Classical DC subset 2", 
-        "Interstitial macrophage", "Mature DC subset", "aveolar macrophage", 
+        "Interstitial macrophage", "Mature DC subset", "alveolar macrophage", 
         "classical monocyte", "conventional dendritic cell", 
         "lung interstitial macrophage", "non-classical monocyte"
     ],
     "09_Megakaryocyte_NK": ["Megakaryocyte/Platelet", "natural killer cell"],
     "10_Neutrophil": ["neutrophil"],
     "11_Endothelial": [
-        "aveolar capillary type 1", "alveolar capillary type 2", "capillary 1", 
+        "alveolar capillary type 1", "alveolar capillary type 2", "capillary 1", 
         "capillary 2", "arterial endothelial", "endothelial cell of artery", 
         "endothelial cell of respiratory system lymphatic vessel", 
         "endothelial progenitor cell", "vein endothelial", "Pericyte"
@@ -76,6 +78,20 @@ cell_hierarchy = {
     "14_Secretory": ["secretory cell"],
     "15_Neuroendocrine": ["Deuterosomal cell", "Pulmonary neuroendocrine cell"]
 }
+
+# Fix typos in the adata object BEFORE matching
+typo_map = {
+    "Aveolar type 1 cell": "Alveolar type 1 cell",
+    "aveolar macrophage": "alveolar macrophage",
+    "aveolar capillary type 1": "alveolar capillary type 1"
+}
+
+if 'cell_type_individual' in adata.obs.columns:
+    print("Checking and fixing known typos in cell_type_individual column...")
+    adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].replace(typo_map)
+    # If it's a categorical column, we might need to remove unused categories
+    if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
+        adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].cat.remove_unused_categories()
 
 ordered_list = []
 for major, minors in cell_hierarchy.items():
