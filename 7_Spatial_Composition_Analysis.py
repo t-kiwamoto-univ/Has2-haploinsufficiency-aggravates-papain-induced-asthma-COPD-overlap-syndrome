@@ -1,7 +1,7 @@
 # ==========================================
-# Spatial Niche Composition Analysis (Safety-First & Robust Version)
-# Method: LISA Hotspot Intersection (Double Positive Niches)
-# Outputs: Stacked bar charts per anatomical section (n=2)
+# Spatial Composition Analysis (Safety-First & Robust Version)
+# Method: LISA Hotspot Intersection
+# Outputs: Stacked bar charts per anatomical section
 # ==========================================
 import os
 import scanpy as sc
@@ -88,7 +88,7 @@ def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
     return (z_y > 0) & (z_lag > 0) & (expr > 0)
 
 # ==========================================
-# 3. Calculate Niche Compositions per Sample
+# 3. Calculate Compositions per Sample
 # ==========================================
 print("\n--- Calculating Robust Niche Compositions (LISA Intersections) ---")
 
