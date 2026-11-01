@@ -1,5 +1,5 @@
-[README.md](https://github.com/user-attachments/files/33948830/README.md)
-# Comprehensive Analytical Pipeline for HAS2 Profibrotic Hub and Systemic Phenotypes
+[gemini-code-1793561635761.md](https://github.com/user-attachments/files/34246509/gemini-code-1793561635761.md)
+# Comprehensive Analytical Pipeline for HAS2-Associated Systemic Phenotypes
 
 This repository contains the official, integrated computational pipeline used in our manuscript:
 
@@ -22,9 +22,9 @@ This repository contains the official, integrated computational pipeline used in
 
 ## Overview
 
-This repository provides all code and analytical workflows required for full computational reproducibility of our study investigating the *HAS2* profibrotic hub and its systemic functional impact. The analysis is structured into two main arms:
+This repository provides all code and analytical workflows required for full computational reproducibility of our study investigating the *HAS2*-associated spatial microenvironment and its systemic functional impact. The analysis is structured into two main arms:
 
-1. **Spatial Transcriptomics (RNA-seqFISH):** Quality control, Harmony integration, cell type annotation, local spatial association (LISA), double-positive niche composition analysis, and dynamic Ligand-Receptor (LR) screening.
+1. **Spatial Transcriptomics (RNA-seqFISH):** Quality control, Harmony integration, cell type annotation, local indicators of spatial association (LISA), spatial co-detection network composition, and dynamic Ligand-Receptor (LR) screening.
 2. **Genetic Epidemiology & Functional Genomics:** Bayesian genetic colocalization, single-instrument and phenome-wide Mendelian Randomization (MR), and Phenome-Wide Association Screening (PheWAS) across OpenGWAS traits.
 
 ---
@@ -34,6 +34,7 @@ This repository provides all code and analytical workflows required for full com
 To ensure rigorous scientific integrity and adhere to the peer-review standards expected by *Frontiers in Immunology*, this pipeline implements strict analytical safeguards:
 
 * **Pseudoreplication Elimination:** For spatial transcriptomics with limited sample size ($n=2$ anatomical sections per group), inferential P-values are intentionally disabled to avoid statistical pseudoreplication. Candidate screening relies on robust descriptive statistics (`HP_Min > WP_Max`) and explicit replicate overlays.
+* **Microenvironment & Co-detection Terminology:** To maintain objectivity given the 55µm spatial resolution (spot-mixing), the analysis strictly employs "spatial clusters", "microenvironments", and "co-detection" rather than deterministic functional niches or true single-cell co-localization.
 * **Data-Driven Discovery & Transparency:** Candidate ligand-receptor (LR) signals are automatically extracted via a fully unbiased Python pipeline querying the OmniPath database, eliminating manual target selection (cherry-picking) and hardcoding.
 * **Symmetric MR Visualization:** Odds Ratios (OR) in MR forest plots are displayed on a base-10 logarithmic scale (`scale_x_log10()`), ensuring visually symmetric representation of protective and risk-increasing effects around the null line.
 * **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) to maintain 100% directional transparency across human traits.
@@ -52,19 +53,19 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── 1_analyze_rnaseqfish_spatial.py                                            # Spatial QC, Harmony integration & clustering
 ├── 2_annotate_rnaseqfish_spatial.py                                           # Spatial cell annotation
 ├── 3_High-Throughput_Cell_Type_Composition_Analysis.py                        # Stacked bar charts of cell proportions
-├── 4_Fig3_Spatial_Colocalization_Proof_2.py                                   # Spatial LISA co-localization proofs
+├── 4_Fig3_Spatial_Codetection_Proof.py                                        # Spatial LISA co-detection proofs
 ├── 5_HeatMap.py                                                               # Expression heatmaps
-├── 6_Spatial_LISA_Co-localization_Analysis.py                                 # Local indicators of spatial association
-├── 7_Spatial_Niche_Composition_Analysis.py                                    # Double-positive niche composition
-├── 8_discover_niche_signals_and_plot_Fig4.py                                  # Ligand-Receptor dynamic screening & compact plotting
-├── FigS8-9_generate_high_mag_overlays_other_targets.py                        # Automated generation of anatomical niche overlays for S8/S9
+├── 6_Spatial_LISA_Co-detection_Analysis.py                                    # Local indicators of spatial association
+├── 7_Spatial_Composition_Analysis.py                                          # Spatial microenvironment composition
+├── 8_discover_microenvironment_signals_and_plot_Fig4.py                       # Ligand-Receptor dynamic screening & compact plotting
+├── FigS8-9_generate_high_mag_overlays_other_targets.py                        # Automated generation of anatomical overlays for S8/S9
 ├── Fig5_S13_HPA.r                                                             # HPA Single-cell transcriptomics dot plots
 ├── Fig6ABC_coloc.R                                                            # Bayesian coloc visualization (LocusZoom & Scatter)
 ├── Fig6DE_MR.R                                                                # MR Forest plot generator (Log10 scale)
 ├── Table2_MR.R                                                                # Single-instrument MR execution & reporting
 ├── TableS7_MR.R                                                               # Robust PheWAS-MR screening across 23 traits
-├── 1_PheWAS_Extraction.R                                                      # OpenGWAS PheWAS extraction (with checkpoints)
-├── 2_PheWAS_Alignment_Export.R                                                # Downregulating allele alignment & export
+├── Fig7_1_PheWAS_Extraction.R                                                 # OpenGWAS PheWAS extraction (with checkpoints)
+├── Fig7_2_PheWAS_Alignment_Export.R                                           # Downregulating allele alignment & export
 └── data/                                                                      # Shared input/output data directory
 ```
 
@@ -74,15 +75,15 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 
 | Manuscript Target | Analytical Description | Primary Script(s) | Platform |
 | :--- | :--- | :--- | :--- |
-| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Colocalization | `1_*` to `7_*` | Python |
-| **Figure 4 & Table S3** | Dynamic OmniPath LR Screening & Compact Plotting | `8_discover_niche_signals_and_plot_Fig4.py` | Python |
-| **Figure S8 & S9** | High-Mag Anatomical Niche Merged Overlays (Mmp9 & Clec10a) | `FigS8-9_generate_high_mag_overlays_other_targets.py` | Python |
+| **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Co-detection | `1_*` to `7_*` | Python |
+| **Figure 4 & Table S3** | Dynamic OmniPath LR Screening & Compact Plotting | `8_discover_microenvironment_signals_and_plot_Fig4.py` | Python |
+| **Figure S8 & S9** | High-Mag Anatomical Merged Overlays (Mmp9 & Clec10a) | `FigS8-9_generate_high_mag_overlays_other_targets.py` | Python |
 | **Figure 5 & S13** | Systemic Cell-Type Specificity (HPA Data) | `Fig5_S13_HPA.r` | R |
 | **Figure 6A–C** | Bayesian Colocalization (HAS2 eQTL & FEV1/FVC GWAS) | `Fig6ABC_coloc.R` | R |
 | **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
 | **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
 | **Table S7** | Systemic PheWAS-MR Matrix and F-statistics | `TableS7_MR.R` | R |
-| **Tables S8–S9** | Harmonized PheWAS Summary Tables (rs34048318 & rs10505411) | `1_PheWAS_*`, `2_PheWAS_*` | R |
+| **Tables S8–S9** | Harmonized PheWAS Summary Tables (rs34048318 & rs10505411) | `Fig7_1_PheWAS_*`, `Fig7_2_PheWAS_*` | R |
 
 ---
 
@@ -128,5 +129,5 @@ Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a
 * **Data Availability:** 
   * **Processed Spatial Data:** The processed spatial transcriptomics datasets generated in this study have been deposited in the NCBI Gene Expression Omnibus (GEO) database under accession number **GSE343246**. The dataset will be fully accessible to the public upon publication.
   * **Raw Imaging Data:** Due to their exceptionally large file size (approximately 2.5 TB), the raw multiplexed RNA-seqFISH image data are not hosted in a public online repository. However, they are securely archived and are available from the corresponding author upon reasonable request (e.g., via physical hard drive transfer).
-  * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure (https://gwas.mrcieu.ac.uk/).
+  * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure ([https://gwas.mrcieu.ac.uk/](https://gwas.mrcieu.ac.uk/)).
   * **Execution:** Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the appropriate output folders upon execution.
