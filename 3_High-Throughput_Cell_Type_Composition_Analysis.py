@@ -1,5 +1,5 @@
 # ==========================================
-# High-Throughput Cell Type Composition Analysis for Frontiers in Immunology
+# High-Throughput Cell Type Composition Analysis
 # Objective: Generate publication-ready stacked bar plots for ALL 6 samples (n=2 per group: WC, WP, HP)
 # Strategy: Avoid pseudoreplication, demonstrate within-group replicate consistency, ensure 100% transparency.
 # ==========================================
