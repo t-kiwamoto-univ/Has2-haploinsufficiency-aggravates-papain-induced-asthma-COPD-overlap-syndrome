@@ -1,7 +1,7 @@
 # ==============================================================================
 # Script: 3_generate_high_mag_overlays_other_targets.py
 # Objective: Generate high-magnification spatial merged overlays for Mmp9 and Clec10a
-#            to demonstrate co-localization with Has2. (Response to Editor's Request)
+#            to demonstrate co-localization with Has2. 
 # Output: Supplementary Figures S8 and S9 (PDF/PNG format).
 # ==============================================================================
 
