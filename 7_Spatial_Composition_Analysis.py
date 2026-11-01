@@ -8,7 +8,7 @@ import scanpy as sc
 import squidpy as sq
 import numpy as np
 import pandas as pd
-import matplotlib.subplots as plt_subplots
+#import matplotlib.subplots as plt_subplots
 import matplotlib.pyplot as plt
 import seaborn as sns
 import matplotlib.patches as mpatches
@@ -18,7 +18,7 @@ from scipy.sparse import issparse
 # 0. Path & Data Loading (Reproducibility)
 # ==========================================
 # Universal relative path for cross-platform reproducibility
-root_dir = "./data/"
+root_dir = "./"
 file_name = "038-1_annotated_final.h5ad"
 
 # Robust path joining to prevent OS-specific slash conflicts
@@ -31,7 +31,8 @@ print(f"Loading data from: {file_path}")
 if 'adata' not in locals():
     adata = sc.read_h5ad(file_path)
 
-output_dir = os.path.join(root_dir, "plots", "niche_composition").replace("\\", "/")
+# Output directory (renamed to remove 'niche')
+output_dir = os.path.join(root_dir, "plots", "microenvironment_composition").replace("\\", "/")
 os.makedirs(output_dir, exist_ok=True)
 
 # ==========================================
@@ -47,6 +48,19 @@ EPSILON = 1e-9
 # Standard 6-neighbor configuration for hexagonal spatial grids (e.g., Visium)
 N_NEIGHBORS = 6
 
+# --- Typo Correction in Cell Types ---
+# Fix known typos (e.g., "Aveolar" missing 'l') before processing
+typo_map = {
+    "Aveolar type 1 cell": "Alveolar type 1 cell",
+    "aveolar macrophage": "alveolar macrophage",
+    "aveolar capillary type 1": "alveolar capillary type 1"
+}
+if 'cell_type_individual' in adata.obs.columns:
+    adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].replace(typo_map)
+    # If categorical, clean up unused categories
+    if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
+        adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].cat.remove_unused_categories()
+
 # Extract only target group samples
 sub_adata = adata[adata.obs['Group'].isin(TARGET_GROUPS)].copy()
 valid_samples = sub_adata.obs[SAMPLE_COL].unique()
@@ -56,7 +70,7 @@ valid_samples = sub_adata.obs[SAMPLE_COL].unique()
 # ==========================================
 def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
     """
-    Returns a boolean mask for High-High spatial hotspots.
+    Returns a boolean mask for High-High spatial clusters.
     """
     if adata_subset.raw is not None: 
         expr = adata_subset.raw[:, gene].X
@@ -90,9 +104,9 @@ def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
 # ==========================================
 # 3. Calculate Compositions per Sample
 # ==========================================
-print("\n--- Calculating Robust Niche Compositions (LISA Intersections) ---")
+print("\n--- Calculating Robust Microenvironment Compositions (LISA Intersections) ---")
 
-def get_niche_composition(partner_gene):
+def get_microenvironment_composition(partner_gene):
     composition_list = []
     
     for smp in valid_samples:
@@ -102,7 +116,7 @@ def get_niche_composition(partner_gene):
         base_mask = calculate_lisa_mask(adata_smp, BASE_GENE)
         partner_mask = calculate_lisa_mask(adata_smp, partner_gene)
         
-        # Determine Double Positive (co-localized hotspots)
+        # Determine Double Positive (co-detected clusters)
         dp_mask = base_mask & partner_mask
         dp_spots = adata_smp.obs[dp_mask]
         
@@ -135,8 +149,8 @@ def get_niche_composition(partner_gene):
     sorted_index = sorted(pivot_df.index, key=lambda x: ("WP" not in x, x))
     return pivot_df.loc[sorted_index]
 
-macf1_df = get_niche_composition('Macf1')
-il2rb_df = get_niche_composition('Il2rb')
+macf1_df = get_microenvironment_composition('Macf1')
+il2rb_df = get_microenvironment_composition('Il2rb')
 
 # ==========================================
 # 4. Visualization: Stacked Bar Charts per Sample
@@ -152,12 +166,18 @@ all_cell_types = sorted(list(all_cell_types))
 cmap = plt.get_cmap("tab20")
 color_dict = {ct: cmap(i % 20) for i, ct in enumerate(all_cell_types)}
 
+# Format italic genes for Matplotlib title
+base_italic = f"${BASE_GENE}$"
+macf1_italic = "$Macf1$"
+il2rb_italic = "$Il2rb$"
+
 # Panel A: Has2 + Macf1
 if not macf1_df.empty:
     macf1_df.plot(kind='bar', stacked=True, ax=axes[0], 
                   color=[color_dict.get(x) for x in macf1_df.columns], 
                   edgecolor='black', linewidth=0.5, legend=False)
-    axes[0].set_title(f'A. Cell Types in {BASE_GENE}+ Macf1+ Niche', fontsize=14, fontweight='bold')
+    # Applied Italics and "Microenvironment" instead of "Niche"
+    axes[0].set_title(f'A. Cell Types in {base_italic}+ {macf1_italic}+ Microenvironment', fontsize=14, fontweight='bold')
     axes[0].set_ylabel('Percentage (%)', fontsize=12)
     axes[0].set_xlabel('Anatomical Replicates (n=2 per group)', fontsize=12)
     axes[0].tick_params(axis='x', rotation=45)
@@ -167,7 +187,8 @@ if not il2rb_df.empty:
     il2rb_df.plot(kind='bar', stacked=True, ax=axes[1], 
                   color=[color_dict.get(x) for x in il2rb_df.columns], 
                   edgecolor='black', linewidth=0.5, legend=False)
-    axes[1].set_title(f'B. Cell Types in {BASE_GENE}+ Il2rb+ Niche', fontsize=14, fontweight='bold')
+    # Applied Italics and "Microenvironment" instead of "Niche"
+    axes[1].set_title(f'B. Cell Types in {base_italic}+ {il2rb_italic}+ Microenvironment', fontsize=14, fontweight='bold')
     axes[1].set_ylabel('Percentage (%)', fontsize=12)
     axes[1].set_xlabel('Anatomical Replicates (n=2 per group)', fontsize=12)
     axes[1].tick_params(axis='x', rotation=45)
@@ -179,9 +200,9 @@ if all_cell_types:
 
 plt.tight_layout()
 
-# Save images
-pdf_path = os.path.join(output_dir, f"{BASE_GENE}_Niche_Composition.pdf").replace("\\", "/")
-png_path = os.path.join(output_dir, f"{BASE_GENE}_Niche_Composition_300dpi.png").replace("\\", "/")
+# Save images (Renamed outputs to remove 'Niche')
+pdf_path = os.path.join(output_dir, f"{BASE_GENE}_Microenv_Composition.pdf").replace("\\", "/")
+png_path = os.path.join(output_dir, f"{BASE_GENE}_Microenv_Composition_300dpi.png").replace("\\", "/")
 plt.savefig(pdf_path, format='pdf', bbox_inches="tight")
 plt.savefig(png_path, dpi=300, bbox_inches="tight", facecolor='white')
 print(f"\n-> Plots saved to: {pdf_path}")
@@ -219,5 +240,6 @@ def print_descriptive_changes(pivot_df, title, top_n=5):
     for ct, val in decreases.items():
         print(f"  {ct}: {val:.2f} pt (WP {wp_mean[ct]:.2f}% -> HP {hp_mean[ct]:.2f}%)")
 
-print_descriptive_changes(macf1_df, f"{BASE_GENE}+ Macf1+ Niche")
-print_descriptive_changes(il2rb_df, f"{BASE_GENE}+ Il2rb+ Niche")
+# Updated log prints to use "Microenvironment"
+print_descriptive_changes(macf1_df, f"{BASE_GENE}+ Macf1+ Microenvironment")
+print_descriptive_changes(il2rb_df, f"{BASE_GENE}+ Il2rb+ Microenvironment")
