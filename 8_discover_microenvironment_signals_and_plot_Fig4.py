@@ -1,6 +1,6 @@
 # ==============================================================================
-# Script: 1_discover_niche_signals_and_plot_Fig4.py
-# Objective: Data-Driven Niche-Specific Signal Discovery & Compact Visualization
+# Script: discover_microenvironment_signals_and_plot_Fig4.py
+# Objective: Data-Driven Microenvironment-Specific Signal Discovery & Compact Visualization
 # Strategy: 
 # 1. Fetch Ligand/Receptor database dynamically from OmniPath to avoid hardcoding.
 # 2. Extract expression directly from raw .h5ad to prevent data manipulation.
@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 
 def calculate_lisa_mask(adata_subset, gene, epsilon_z):
     """
-    Robust calculation of spatial autocorrelation (High-High niche) using LISA.
+    Robust calculation of spatial autocorrelation (High-High cluster) using LISA.
     """
     var_names = adata_subset.raw.var_names if adata_subset.raw is not None else adata_subset.var_names
     matches = [g for g in var_names if g.upper() == gene.upper()]
@@ -77,6 +77,11 @@ def main():
         print(f"Error: {data_path} not found. Ensure the dataset is located in the './data' directory.")
         sys.exit(1)
 
+    # --- FAILSAFE: Clear unstructured metadata to prevent anndata version conflicts ---
+    if hasattr(adata, 'uns'):
+        adata.uns.clear()
+        print("Cleared .uns metadata to prevent version compatibility issues.")
+
     # ==========================================
     # 2. Fetch Ligand & Receptor Database dynamically
     # ==========================================
@@ -103,9 +108,9 @@ def main():
     # ==========================================
     # 3. Discovery Pipeline Function
     # ==========================================
-    def discover_top_niche_signals(target_celltype):
-        """Unbiased extraction and ranking of LR signals in the specified niche"""
-        print(f"\nExtracting signals for '{target_celltype}' within the {LISA_GENE} High-High niche...")
+    def discover_top_microenvironment_signals(target_celltype):
+        """Unbiased extraction and ranking of LR signals in the specified microenvironment"""
+        print(f"\nExtracting signals for '{target_celltype}' within the {LISA_GENE} High-High cluster...")
         sample_expr_dict = {}
         
         for smp in valid_samples:
@@ -150,8 +155,8 @@ def main():
         return df_top10
 
     # Execute discovery pipeline
-    df_top10_fibro = discover_top_niche_signals('alveolar adventitial fibroblast')
-    df_top10_treg = discover_top_niche_signals('T regulatory cell')
+    df_top10_fibro = discover_top_microenvironment_signals('alveolar adventitial fibroblast')
+    df_top10_treg = discover_top_microenvironment_signals('T regulatory cell')
 
     # ==========================================
     # 4. Compact Plotting Execution
@@ -176,7 +181,8 @@ def main():
         
         # Bar plots (Group Means)
         ax.bar(x - bar_width/2, wp_m, bar_width, label='WT-Papain', color=colors['WP'], alpha=0.9)
-        ax.bar(x + bar_width/2, hp_m, bar_width, label='Has2+/- -Papain', color=colors['HP'], alpha=0.9)
+        # Applied italicized math format to the label
+        ax.bar(x + bar_width/2, hp_m, bar_width, label='$Has2^{+/-}$-Papain', color=colors['HP'], alpha=0.9)
         
         # Scatter plots (Biological/Anatomical Replicates)
         dot_x_wp, dot_x_hp = x - bar_width/2, x + bar_width/2
@@ -194,9 +200,10 @@ def main():
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
 
-    plot_compact_panel(axes[0], df_top10_fibro, '(A) Alveolar Adventitial Fibroblast-Associated Niche')
+    # Replaced 'Niche' with 'Microenvironment'
+    plot_compact_panel(axes[0], df_top10_fibro, '(A) Alveolar Adventitial Fibroblast-Associated Microenvironment')
     axes[0].legend(loc='upper right', fontsize=11)
-    plot_compact_panel(axes[1], df_top10_treg, '(B) T Regulatory Cell-Associated Niche')
+    plot_compact_panel(axes[1], df_top10_treg, '(B) T Regulatory Cell-Associated Microenvironment')
 
     # Save outputs
     png_out = os.path.join(out_dir, "Figure4_Compact_EndToEnd.png")
