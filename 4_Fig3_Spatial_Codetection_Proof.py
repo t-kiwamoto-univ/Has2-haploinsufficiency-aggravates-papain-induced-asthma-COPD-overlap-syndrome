@@ -1,8 +1,8 @@
 # ==========================================
-# Spatial Codetection Proof for Profibrotic Hub
+# Spatial Codetection Proof for Target Genes
 # Objective: Visually demonstrate the spatial overlap between 
-# Has2 LISA and Top Candidate Genes across ALL 6 replicates.
-# Enforce strict anatomical sorting (WC -> WP -> HP)
+# Has2 LISA clusters and Top Candidate Genes across ALL 6 replicates.
+# Enforce strict anatomical sorting (WT-PBS -> WT-Papain -> Has2+/-)
 # to ensure 100% data transparency and 
 # rule out pseudoreplication or cherry-picking.
 # ==========================================
@@ -29,6 +29,11 @@ if 'adata' not in locals():
     print(f"Loading data from: {data_path}")
     adata = sc.read_h5ad(data_path)
 
+# --- FAILSAFE: Clear unstructured metadata to prevent anndata version conflicts ---
+if hasattr(adata, 'uns'):
+    adata.uns.clear()
+    print("Cleared .uns metadata to prevent version compatibility issues.")
+
 # ==========================================
 # 2. Parameter setup (Core genes and visuals)
 # ==========================================
@@ -36,7 +41,7 @@ LISA_GENE = 'Has2'
 SAMPLE_COL = 'sample'
 DOT_SIZE = 20  # Point size for spatial scatter plots
 
-# Select core genes representing the profibrotic hub based on top signals
+# Select core genes based on top signals
 TARGET_FEATURES = ['S100a9', 'Mmp9', 'Clec10a'] 
 
 # [IMPORTANT] Strict sample ordering to ensure objectivity and reproducibility
@@ -84,8 +89,8 @@ def calculate_lisa_mask(adata_subset, gene):
 # ==========================================
 # 4. Strict LISA annotation for all 6 samples
 # ==========================================
-print(f"--- Calculating {LISA_GENE} High-High Niche for 6 anatomically ordered samples ---")
-adata.obs[f'{LISA_GENE}_Niche'] = 'Non-Niche'
+print(f"--- Calculating {LISA_GENE} High-High Cluster for 6 anatomically ordered samples ---")
+adata.obs[f'{LISA_GENE}_Cluster'] = 'Non-Cluster'
 
 # Verify target samples in dataset and list in specified order
 available_samples = set(adata.obs[SAMPLE_COL].unique())
@@ -100,19 +105,19 @@ for smp in valid_samples:
     adata_smp = adata[smp_mask].copy()
     hh_mask = calculate_lisa_mask(adata_smp, LISA_GENE)
     
-    # Apply results to original adata
-    adata.obs.loc[smp_mask, f'{LISA_GENE}_Niche'] = np.where(hh_mask, 'High-High Niche', 'Non-Niche')
+    # Apply results to original adata (Changed Niche to Cluster)
+    adata.obs.loc[smp_mask, f'{LISA_GENE}_Cluster'] = np.where(hh_mask, 'High-High Cluster', 'Non-Cluster')
 
 # Convert to categorical variable for plotting
-adata.obs[f'{LISA_GENE}_Niche'] = pd.Categorical(
-    adata.obs[f'{LISA_GENE}_Niche'], 
-    categories=['Non-Niche', 'High-High Niche'], 
+adata.obs[f'{LISA_GENE}_Cluster'] = pd.Categorical(
+    adata.obs[f'{LISA_GENE}_Cluster'], 
+    categories=['Non-Cluster', 'High-High Cluster'], 
     ordered=True
 )
 
-# Determine columns to plot (Niche + core gene + target genes)
+# Determine columns to plot (Cluster + core gene + target genes)
 var_names = adata.raw.var_names if adata.raw is not None else adata.var_names
-features_to_plot = [f'{LISA_GENE}_Niche', LISA_GENE.capitalize()]
+features_to_plot = [f'{LISA_GENE}_Cluster', LISA_GENE.capitalize()]
 for g in TARGET_FEATURES:
     matches = [v for v in var_names if v.upper() == g.upper()]
     if matches:
@@ -128,21 +133,22 @@ print(f"--- Plotting Spatial Features: {features_to_plot} ---")
 n_samples = len(valid_samples)
 n_features = len(features_to_plot)
 
-# Build canvas (Rows: 6 Samples, Columns: Genes/Niche)
+# Build canvas (Rows: 6 Samples, Columns: Genes/Cluster)
 fig, axes = plt.subplots(n_samples, n_features, figsize=(4 * n_features, 4 * n_samples))
-fig.suptitle('Spatial Colocalization within the Has2 Profibrotic Hub Across All Replicates (n=6)', 
+# Applied Italics and removed 'Colocalization' and 'Profibrotic Hub'
+fig.suptitle(f'Spatial Co-detection within the ${LISA_GENE}$-associated Microenvironment Across All Replicates (n=6)', 
              fontsize=22, fontweight='bold', y=1.01)
 
 for i, smp in enumerate(valid_samples):
     adata_smp = adata[adata.obs[SAMPLE_COL] == smp]
     
-    # Automatically determine group name from sample ID
+    # Automatically determine group name from sample ID and format with Italics
     if "WC" in smp:
         group_name = "WT-PBS"
     elif "WP" in smp:
         group_name = "WT-Papain"
     elif "HP" in smp:
-        group_name = "Has2+/- Papain"
+        group_name = "$Has2^{+/-}$-Papain"
     else:
         group_name = "Unknown"
     
@@ -150,17 +156,20 @@ for i, smp in enumerate(valid_samples):
         ax = axes[i, j]
         
         # Force size application using sc.pl.embedding
-        if feature == f'{LISA_GENE}_Niche':
-            palette = {'Non-Niche': '#e0e0e0', 'High-High Niche': '#d62728'}
+        if feature == f'{LISA_GENE}_Cluster':
+            palette = {'Non-Cluster': '#e0e0e0', 'High-High Cluster': '#d62728'}
             sc.pl.embedding(adata_smp, basis='spatial', color=feature, ax=ax, show=False, title='', 
                             palette=palette, size=DOT_SIZE, frameon=False, legend_loc=None)
         else:
             sc.pl.embedding(adata_smp, basis='spatial', color=feature, ax=ax, show=False, title='', 
                             cmap='Reds', size=DOT_SIZE, frameon=False, vmin=0, colorbar_loc=None)
             
-        # Set titles (Top row only)
+        # Set titles (Top row only) with Italics
         if i == 0:
-            title_text = f"{LISA_GENE} LISA Niche" if feature == f'{LISA_GENE}_Niche' else feature
+            if feature == f'{LISA_GENE}_Cluster':
+                title_text = f"${LISA_GENE}$ LISA Cluster"
+            else:
+                title_text = f"${feature}$"
             ax.set_title(title_text, fontsize=16, fontweight='bold', pad=15)
             
         # Set row labels (Group and sample name on the leftmost column)
@@ -172,9 +181,9 @@ for i, smp in enumerate(valid_samples):
 
 plt.tight_layout()
 
-# Save plots
-png_path = os.path.join(out_dir, "Spatial_Colocalization_ProfibroticHub_All6Samples.png")
-pdf_path = os.path.join(out_dir, "Spatial_Colocalization_ProfibroticHub_All6Samples.pdf")
+# Save plots (Renamed to remove 'Colocalization' and 'ProfibroticHub')
+png_path = os.path.join(out_dir, "Spatial_Codetection_Proof_All6Samples.png")
+pdf_path = os.path.join(out_dir, "Spatial_Codetection_Proof_All6Samples.pdf")
 plt.savefig(png_path, dpi=300, bbox_inches="tight", facecolor='white')
 plt.savefig(pdf_path, format='pdf', bbox_inches="tight")
 print(f"📁 Plots successfully saved to: {png_path}")
