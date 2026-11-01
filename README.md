@@ -1,4 +1,4 @@
-[gemini-code-1793561635761.md](https://github.com/user-attachments/files/34246509/gemini-code-1793561635761.md)
+[gemini-code-1793562671975.md](https://github.com/user-attachments/files/34246817/gemini-code-1793562671975.md)
 # Comprehensive Analytical Pipeline for HAS2-Associated Systemic Phenotypes
 
 This repository contains the official, integrated computational pipeline used in our manuscript:
@@ -13,7 +13,7 @@ This repository contains the official, integrated computational pipeline used in
 4. *Division of Pathological Genomics, Medical Institute of Bioregulation, Kyushu University, Fukuoka, Japan*
 5. *Division of Transcriptomics, Medical Institute of Bioregulation, Kyushu University, Fukuoka, Japan*
 
-*Journal: Submitted to Frontiers in Immunology*  
+*Journal: Submitted to Cells (MDPI)*  
 *Status: Under review*  
 
 > **Note:** The permanent GEO DOIs and published paper URL will be fully integrated upon official acceptance of the manuscript.
@@ -31,7 +31,7 @@ This repository provides all code and analytical workflows required for full com
 
 ## Biological & Statistical Philosophy
 
-To ensure rigorous scientific integrity and adhere to the peer-review standards expected by *Frontiers in Immunology*, this pipeline implements strict analytical safeguards:
+To ensure rigorous scientific integrity and adhere to the rigorous peer-review standards expected by *Cells*, this pipeline implements strict analytical safeguards:
 
 * **Pseudoreplication Elimination:** For spatial transcriptomics with limited sample size ($n=2$ anatomical sections per group), inferential P-values are intentionally disabled to avoid statistical pseudoreplication. Candidate screening relies on robust descriptive statistics (`HP_Min > WP_Max`) and explicit replicate overlays.
 * **Microenvironment & Co-detection Terminology:** To maintain objectivity given the 55µm spatial resolution (spot-mixing), the analysis strictly employs "spatial clusters", "microenvironments", and "co-detection" rather than deterministic functional niches or true single-cell co-localization.
@@ -129,5 +129,5 @@ Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a
 * **Data Availability:** 
   * **Processed Spatial Data:** The processed spatial transcriptomics datasets generated in this study have been deposited in the NCBI Gene Expression Omnibus (GEO) database under accession number **GSE343246**. The dataset will be fully accessible to the public upon publication.
   * **Raw Imaging Data:** Due to their exceptionally large file size (approximately 2.5 TB), the raw multiplexed RNA-seqFISH image data are not hosted in a public online repository. However, they are securely archived and are available from the corresponding author upon reasonable request (e.g., via physical hard drive transfer).
-  * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure ([https://gwas.mrcieu.ac.uk/](https://gwas.mrcieu.ac.uk/)).
+  * **Genetic Summary Statistics:** The human genetic summary statistics used in the Mendelian Randomization and PheWAS analyses are publicly available through the MRC IEU OpenGWAS data infrastructure (https://gwas.mrcieu.ac.uk/).
   * **Execution:** Input dataset matrices should be downloaded and placed within the `./data/` directory to run the pipeline. All analytical outputs (processed AnnData objects, CSV summary tables, and vectorized graphics) are generated directly into the appropriate output folders upon execution.
