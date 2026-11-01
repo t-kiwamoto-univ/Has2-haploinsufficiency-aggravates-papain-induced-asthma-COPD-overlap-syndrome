@@ -1,7 +1,7 @@
 # Comprehensive Spatial Transcriptomics Analysis Pipeline (RNA-seqFISH)
-**Investigating the *Has2* Profibrotic Hub and Niche-Specific Signals**
+**Investigating the *Has2*-Associated Microenvironment and Spatial Signals**
 
-This repository contains the official, integrated analytical pipeline used for the processing, quality control, annotation, and spatial colocalization analysis of RNA-seqFISH spatial transcriptomics data. This code is provided to ensure full computational reproducibility of the methods described in our manuscript.
+This repository contains the official, integrated analytical pipeline used for the processing, quality control, annotation, and spatial co-detection analysis of RNA-seqFISH spatial transcriptomics data. This code is provided to ensure full computational reproducibility of the methods described in our manuscript.
 
 ## Biological & Statistical Rationale
 
@@ -26,12 +26,11 @@ The scripts leverage relative pathing (`./data/`) for maximum cross-platform rep
 ├── 1_analyze_rnaseqfish_spatial.py
 ├── 2_annotate_rnaseqfish_spatial.py
 ├── 3_High-Throughput_Cell_Type_Composition_Analysis.py
-├── 4_Fig3_Spatial_Colocalization_Proof.py
+├── 4_Fig3_Spatial_Codetection_Proof.py
 ├── 5_HeatMap.py
-├── 6_Spatial_LISA_Co-localization_Analysis.py
-├── 7_Spatial_Niche_Composition_Analysis.py
-├── 8_Fig4A_fibroblast_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py
-├── 9_Fig4B_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py
+├── 6_Spatial_LISA_Co-detection_Analysis.py
+├── 7_Spatial_Composition_Analysis.py
+├── 8_discover_microenvironment_signals_and_plot_Fig4.py
 └── data/
     ├── 038-1_1_rna_cnt_ith_dl10.h5ad (to 038-1_6_rna_cnt_ith_dl10.h5ad)
     └── (Output directories will be generated automatically here)
@@ -55,18 +54,18 @@ Performs rigorous QC, Harmony batch integration, and multi-resolution Leiden clu
 ### 2. High-Throughput Cell Type Composition (`3_High-Throughput_Cell_Type_Composition_Analysis.py`)
 Calculates cell proportions at the individual sample level and generates publication-grade 100% stacked bar charts for all 6 samples, ensuring full data transparency.
 
-### 3. Spatial Colocalization Proof (`4_Fig3_Spatial_Colocalization_Proof.py` & `6_Spatial_LISA_Co-localization_Analysis.py`)
-Evaluates the spatial overlap between the *Has2* profibrotic hub and downstream target genes utilizing Local Indicators of Spatial Association (LISA). Enforces strict anatomical sorting (`WC -> WP -> HP`) for objective visual representation.
+### 3. Spatial Co-detection Proof (`4_Fig3_Spatial_Codetection_Proof.py` & `6_Spatial_LISA_Co-detection_Analysis.py`)
+Evaluates the spatial overlap between the *Has2*-associated microenvironment and downstream target genes utilizing Local Indicators of Spatial Association (LISA). Enforces strict anatomical sorting (`WT-PBS -> WT-Papain -> Has2+/- -Papain`) for objective visual representation.
 
-### 4. Spatial Niche Composition (`7_Spatial_Niche_Composition_Analysis.py`)
-Evaluates the cellular composition of specific spatial niches where two critical markers (e.g., *Has2* and *Macf1*/*Il2rb*) are robustly co-expressed (Double Positive Niches).
+### 4. Spatial Microenvironment Composition (`7_Spatial_Composition_Analysis.py`)
+Evaluates the cellular composition of specific spatial microenvironments where two critical markers (e.g., *Has2* and *Macf1*/*Il2rb*) are robustly co-expressed (Double Positive Clusters).
 
-### 5. Data-Driven LR Screening (`8_Fig4A_fibroblast_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py` & `9_Fig4B_Unbiased_LR_Screening_within_LISA_Has2_High-High_Niche.py`)
-Unbiased Ligand-Receptor (LR) screening pipeline designed to uncover intercellular communication signals localized strictly within the *Has2* High-High spatial niche. Dynamically fetches the latest OmniPath API data, with a built-in fallback to local datasets to guarantee execution stability.
+### 5. Data-Driven LR Screening (`8_discover_microenvironment_signals_and_plot_Fig4.py`)
+Unbiased Ligand-Receptor (LR) screening pipeline designed to uncover intercellular communication signals localized strictly within the *Has2* High-High spatial cluster. Dynamically fetches the latest OmniPath API data, with a built-in fallback to local datasets to guarantee execution stability.
 
 ## Outputs
 
 All outputs are automatically generated within the `./data/` directory, including:
-1.  **Raw CSV Matrices:** Complete data tables documenting exact cell proportions and co-localization ratios for absolute transparency.
+1.  **Raw CSV Matrices:** Complete data tables documenting exact cell proportions and co-detection ratios for absolute transparency.
 2.  **Publication-Ready Graphics:** High-resolution PNGs (300 DPI) and vectorized PDFs optimized for peer review and manuscript submission.
 3.  **Processed AnnData Objects:** Saved sequentially (e.g., `processed_adata_final.h5ad`, `038-1_annotated_final.h5ad`) for seamless downstream analysis.
