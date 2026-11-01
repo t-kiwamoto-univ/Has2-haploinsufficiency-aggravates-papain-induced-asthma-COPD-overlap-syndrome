@@ -1,9 +1,9 @@
 # ==========================================
-# Spatial Colocalization Proof for Profibrotic Hub
+# Spatial Codetection Proof for Profibrotic Hub
 # Objective: Visually demonstrate the spatial overlap between 
-# Has2 LISA Niche and Top Candidate Genes across ALL 6 replicates.
-# Strategy for Frontiers in Immunology: Enforce strict anatomical 
-# sorting (WC -> WP -> HP) to ensure 100% data transparency and 
+# Has2 LISA and Top Candidate Genes across ALL 6 replicates.
+# Enforce strict anatomical sorting (WC -> WP -> HP)
+# to ensure 100% data transparency and 
 # rule out pseudoreplication or cherry-picking.
 # ==========================================
 import os
@@ -82,7 +82,7 @@ def calculate_lisa_mask(adata_subset, gene):
     return (z_y > 0) & (z_lag > 0) & (expr > 0)
 
 # ==========================================
-# 4. Strict LISA Niche annotation for all 6 samples
+# 4. Strict LISA annotation for all 6 samples
 # ==========================================
 print(f"--- Calculating {LISA_GENE} High-High Niche for 6 anatomically ordered samples ---")
 adata.obs[f'{LISA_GENE}_Niche'] = 'Non-Niche'
