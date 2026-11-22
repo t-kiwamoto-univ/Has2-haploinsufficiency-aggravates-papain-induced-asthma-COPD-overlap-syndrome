@@ -6,6 +6,7 @@
 # ==============================================================================
 
 import os
+from spatial_inputs import sample_column
 import sys
 import scanpy as sc
 import numpy as np
@@ -45,15 +46,10 @@ def main():
     out_dir = os.path.join(root_dir, "Spatial_Feature_Plots")
     os.makedirs(out_dir, exist_ok=True)
     
-    SAMPLE_COL = 'sample'
 
     print(f"Loading data from: {data_path} ...")
-    try:
-        adata = sc.read_h5ad(data_path)
-        print("Loading complete.")
-    except FileNotFoundError:
-        print(f"Error: Data file not found at {data_path}. Please ensure the .h5ad file is placed in the './data' directory.")
-        sys.exit(1)
+    adata = sc.read_h5ad(data_path)
+    SAMPLE_COL = sample_column(adata.obs)
 
     # ==========================================
     # 2. Define Targets and Anatomical Regions of Interest (ROIs)

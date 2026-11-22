@@ -1,6 +1,6 @@
 import os
 import gc
-import json
+from spatial_inputs import read_marker_dictionary, sample_column
 import warnings
 import numpy as np
 import pandas as pd
@@ -50,7 +50,8 @@ def apply_spatial_smoothing_gaussian(adata, data_df, sigma=20, n_neighbors=15):
     Apply spatial smoothing using a Gaussian kernel.
     Calculated independently for each sample to prevent cross-sample bleeding.
     """
-    if 'spatial' not in adata.obsm: return data_df
+    if 'spatial' not in adata.obsm:
+        raise ValueError('Spatial coordinates required for marker-score smoothing')
     smoothed_df = pd.DataFrame(np.nan, index=data_df.index, columns=data_df.columns)
     sigma_sq = sigma ** 2
     
@@ -115,6 +116,8 @@ def fit_gmm_on_smoothed(series, feature_name):
 # 3. Main Annotation Pipeline
 # =========================================================
 def main():
+    marker_path = os.path.join(root_dir, "038-1_marker_genes.json")
+    marker_genes_dict = read_marker_dictionary(marker_path)
     load_path = os.path.join(root_dir, "processed_adata_final.h5ad")
     print(f"Loading pre-processed data from {load_path}...")
     
@@ -123,20 +126,13 @@ def main():
         
     adata = sc.read_h5ad(load_path)
     
-    print("\nInitiating Hierarchy-based Cell Type Assignment...")
-    marker_path = os.path.join(root_dir, "038-1_marker_genes.json")
-    
-    if not os.path.exists(marker_path):
-        print(f"\nWarning: '{marker_path}' not found. Cannot proceed with cell annotation.")
-        return
-
-    with open(marker_path, "r", encoding="utf-8") as f:
-        marker_genes_dict = json.load(f)
+    adata.obs["sample_name"] = adata.obs[sample_column(adata.obs)]
 
     # ---------------------------------------------------------
     # 3-1. Marker Scoring & Spatial Smoothing
     # ---------------------------------------------------------
     print("Preprocessing (Module Scoring & Spatial Smoothing)...")
+    scored_labels = []
     for cell_type, genes in marker_genes_dict.items():
         valid_genes = [g for g in genes if g in adata.var_names]
         if valid_genes:
@@ -144,7 +140,10 @@ def main():
             sc.tl.score_genes(adata, gene_list=valid_genes, score_name=cell_type, 
                               random_state=RANDOM_SEED, n_bins=10, ctrl_size=5, ctrl_as_ref=False)
 
-    raw_scores_df = adata.obs[[ct for ct in marker_genes_dict.keys() if ct in adata.obs.columns]].copy()
+            scored_labels.append(cell_type)
+    if not scored_labels:
+        raise ValueError("No marker group has measured genes; inspect the original dictionary and feature names")
+    raw_scores_df = adata.obs[scored_labels].copy()
     scores_df = apply_spatial_smoothing_gaussian(adata, raw_scores_df, sigma=SMOOTHING_SIGMA)
 
     # ---------------------------------------------------------

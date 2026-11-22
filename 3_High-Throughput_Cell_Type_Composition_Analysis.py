@@ -4,6 +4,7 @@
 # Strategy: Avoid pseudoreplication, demonstrate within-group replicate consistency, ensure 100% transparency.
 # ==========================================
 import os
+from spatial_inputs import sample_column, cell_column
 import scanpy as sc
 import pandas as pd
 import numpy as np
@@ -25,20 +26,8 @@ if 'adata' not in locals():
 # ==========================================
 # 2. Detect and format metadata columns
 # ==========================================
-SAMPLE_COL = 'sample'
-
-# Prioritize 'cell_type_individual' if it exists in metadata
-possible_celltype_cols = ['cell_type_individual', 'cell_type', 'annotated_cell_type', 'cell_type_annotation', 'annotation']
-CELLTYPE_COL = None
-
-for col in possible_celltype_cols:
-    if col in adata.obs.columns:
-        CELLTYPE_COL = col
-        break
-
-if CELLTYPE_COL is None:
-    # Fallback if no matching column is found
-    raise KeyError(f"Cell type column not found in adata.obs. Available columns: {list(adata.obs.columns)}")
+SAMPLE_COL = sample_column(adata.obs)
+CELLTYPE_COL = cell_column(adata.obs, alternatives=("annotated_cell_type", "cell_type_annotation", "annotation"))
 
 print(f"Using Sample Column: '{SAMPLE_COL}' | Cell Type Column: '{CELLTYPE_COL}'")
 

@@ -23,9 +23,9 @@ This repository contains the official, integrated computational pipeline used in
 
 ## Overview
 
-This repository provides all code and analytical workflows required for full computational reproducibility of our study investigating the *HAS2*-associated spatial microenvironment and its systemic functional impact. The analysis is structured into two main arms:
+This repository provides code and analytical workflows for our study of the *HAS2*-associated spatial microenvironment and its systemic functional impact. The analysis is structured into two main arms:
 
-1. **Spatial Transcriptomics (RNA-seqFISH):** Quality control, Harmony integration, cell type annotation, local indicators of spatial association (LISA), spatial co-detection network composition, and dynamic Ligand-Receptor (LR) screening.
+1. **Spatial Transcriptomics (RNA-seqFISH):** Quality control, Harmony integration, cell type annotation, local indicators of spatial association (LISA), spatial co-detection network composition, and candidate-gene screening using a fixed input list.
 2. **Genetic Epidemiology & Functional Genomics:** Bayesian genetic colocalization, single-instrument and phenome-wide Mendelian Randomization (MR), and Phenome-Wide Association Screening (PheWAS) across OpenGWAS traits.
 
 ---
@@ -34,9 +34,9 @@ This repository provides all code and analytical workflows required for full com
 
 To ensure rigorous scientific integrity and adhere to the rigorous peer-review standards expected by *Cells*, this pipeline implements strict analytical safeguards:
 
-* **Pseudoreplication Elimination:** For spatial transcriptomics with limited sample size ($n=2$ anatomical sections per group), inferential P-values are intentionally disabled to avoid statistical pseudoreplication. Candidate screening relies on robust descriptive statistics (`HP_Min > WP_Max`) and explicit replicate overlays.
-* **Microenvironment & Co-detection Terminology:** To maintain objectivity given the 55µm spatial resolution (spot-mixing), the analysis strictly employs "spatial clusters", "microenvironments", and "co-detection" rather than deterministic functional niches or true single-cell co-localization.
-* **Data-Driven Discovery & Transparency:** Candidate ligand-receptor (LR) signals are automatically extracted via a fully unbiased Python pipeline querying the OmniPath database, eliminating manual target selection (cherry-picking) and hardcoding.
+* **Spatial study design.** Each papain group contains one mouse. Left and right lung sections are anatomical observations from that mouse. Figure 4 ranks candidates descriptively. Section consistency is a ranking priority.
+* **Spatial interpretation.** Coordinates and neighboring observations describe regional RNA co-detection. Protein localization and cell–cell signaling were not tested here.
+* **Figure 4 inputs and ranking.** The [spatial workflow](RNA-seqFISH_README.md) describes the fixed candidate list, counts per section, missing values, and the Table S6 ranking.
 * **MR visualization:** Figure 6D(a) and D(c) show coefficients and 95% confidence intervals on their source scales. Panels D(b) and E show odds ratios on a logarithmic axis.
 * **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) to maintain 100% directional transparency across human traits.
 * **Single-instrument MR:** Table 2 reports a Wald ratio for each tissue. Each estimate uses one SNP, so between-instrument heterogeneity and MR-Egger diagnostic tests are inapplicable.
@@ -56,9 +56,9 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── 3_High-Throughput_Cell_Type_Composition_Analysis.py                        # Stacked bar charts of cell proportions
 ├── 4_Fig3_Spatial_Codetection_Proof.py                                        # Spatial LISA co-detection proofs
 ├── 5_HeatMap.py                                                               # Expression heatmaps
-├── 6_Spatial_LISA_Co-detection_Analysis.py                                    # Local indicators of spatial association
+├── 6_Spatial LISA Co-detection Analysis.py                                    # Local indicators of spatial association
 ├── 7_Spatial_Composition_Analysis.py                                          # Spatial microenvironment composition
-├── 8_discover_microenvironment_signals_and_plot_Fig4.py                       # Ligand-Receptor dynamic screening & compact plotting
+├── 8_discover_microenvironment_signals_and_plot_Fig4.py                       # Figure 4 section counts, fixed candidate universe and ranking
 ├── FigS8-9_generate_high_mag_overlays_other_targets.py                        # Automated generation of anatomical overlays for S8/S9
 ├── Fig5_S13_HPA.r                                                             # HPA Single-cell transcriptomics dot plots
 ├── Fig6ABC_coloc.r                                                            # Run revised Figure 6A–C
@@ -78,7 +78,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 | Manuscript Target | Analytical Description | Primary Script(s) | Platform |
 | :--- | :--- | :--- | :--- |
 | **Figure 3** | RNA-seqFISH Spatial QC, Cell Composition & LISA Co-detection | `1_*` to `7_*` | Python |
-| **Figure 4 & Table S3** | Dynamic OmniPath LR Screening & Compact Plotting | `8_discover_microenvironment_signals_and_plot_Fig4.py` | Python |
+| **Figure 4 & Table S6** | Fixed candidate screening and section-level ranking | `8_discover_microenvironment_signals_and_plot_Fig4.py` | Python |
 | **Figure S8 & S9** | High-Mag Anatomical Merged Overlays (Mmp9 & Clec10a) | `FigS8-9_generate_high_mag_overlays_other_targets.py` | Python |
 | **Figure 5 & S13** | Systemic Cell-Type Specificity (HPA Data) | `Fig5_S13_HPA.r` | R |
 | **Figure 6A–C and Table S8** | Cultured fibroblast HAS2 expression and FEV1/FVC (GCST007431) | [Instructions](Fig6ABC_coloc.md), `Fig6ABC_coloc.r` | R + Python |
@@ -92,7 +92,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ## Critical Configured Constants
 
 Core mathematical thresholds are standardized and explicitly declared across scripts:
-* **`N_NEIGHBORS = 6`**: Standard physical neighbor definition for hexagonal Visium coordinate grids.
+* **Spatial neighbors.** For Figure 4, the code uses the available section graph or computes six nearest neighbors from section coordinates.
 * **`EPSILON` / `EPSILON_Z = 1e-9`**: Numerical stability constant integrated into Z-score standardizations.
 * **`EPSILON_LOG2FC = 1e-3`**: Pseudo-count preventing zero-division singularities during Log2FC calculations.
 * **`MIN_EXPR_THRESHOLD = 0.05`**: Filtering threshold to exclude technical noise.

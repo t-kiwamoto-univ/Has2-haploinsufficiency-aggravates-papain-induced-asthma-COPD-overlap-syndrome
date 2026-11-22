@@ -87,10 +87,12 @@ def main():
             
         adata_tmp = sc.read_h5ad(file_path)
         
-        # Extract spatial coordinates if present in observation metadata
-        if "centroid_x_um" in adata_tmp.obs.columns:
-            adata_tmp.obsm["spatial"] = adata_tmp.obs[["centroid_x_um", "centroid_y_um"]].astype(float).values
-        
+        centroid = ["centroid_x_um", "centroid_y_um"]
+        if all(key in adata_tmp.obs for key in centroid):
+            adata_tmp.obsm["spatial"] = adata_tmp.obs[centroid].to_numpy(dtype=float)
+        if "spatial" not in adata_tmp.obsm or not np.isfinite(adata_tmp.obsm["spatial"]).all():
+            raise ValueError(f"{sample}: finite spatial coordinates required for neighborhood analysis")
+
         adata_tmp.obs['sample_id'] = str(i)
         adata_tmp.obs['sample_name'] = sample
         adatas.append(adata_tmp)

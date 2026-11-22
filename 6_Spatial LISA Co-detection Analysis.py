@@ -4,6 +4,7 @@
 # Formats: CSV, PDF, PNG
 # ==========================================
 import os
+from spatial_inputs import sample_column
 import scanpy as sc
 import squidpy as sq
 import numpy as np
@@ -39,7 +40,7 @@ if hasattr(adata, 'uns'):
 # ==========================================
 BASE_GENE = "Has2"
 PARTNER_GENES = ["Tgfb1", "Tgfbi", "Col1a1", "Il2rb", "Cd8a", "Cd4", "Gata3", "Foxp3", "Rorc", "Macf1", "Siglecf", "Cd3d", "Cd3e", "Cd3g"]
-SAMPLE_COL = "sample"
+SAMPLE_COL = sample_column(adata.obs)
 
 samples = ["250603WC1R", "250603WC1L", "250603WP1R", "250603WP1L", "250603HP1R", "250603HP1L"]
 

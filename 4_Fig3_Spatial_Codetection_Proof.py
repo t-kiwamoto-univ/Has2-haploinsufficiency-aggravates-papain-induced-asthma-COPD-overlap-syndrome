@@ -7,6 +7,7 @@
 # rule out pseudoreplication or cherry-picking.
 # ==========================================
 import os
+from spatial_inputs import sample_column
 import scanpy as sc
 import squidpy as sq
 import numpy as np
@@ -38,7 +39,7 @@ if hasattr(adata, 'uns'):
 # 2. Parameter setup (Core genes and visuals)
 # ==========================================
 LISA_GENE = 'Has2'
-SAMPLE_COL = 'sample'
+SAMPLE_COL = sample_column(adata.obs)
 DOT_SIZE = 20  # Point size for spatial scatter plots
 
 # Select core genes based on top signals

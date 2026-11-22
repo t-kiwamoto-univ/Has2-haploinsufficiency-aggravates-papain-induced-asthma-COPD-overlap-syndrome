@@ -4,6 +4,7 @@
 # Outputs: CSV, PDF, SVG, PNG (300dpi)
 # ==========================================
 import os
+from spatial_inputs import cell_column
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -17,7 +18,7 @@ import anndata as ad
 # General relative path for reproducibility
 root_dir = "./"
 file_name = "038-1_annotated_final.h5ad"
-file_path = os.path.join(root_dir, file_name)
+file_path = os.path.join(root_dir, "data", file_name)
 
 if not os.path.exists(file_path):
     raise FileNotFoundError(f"File not found: {file_path}. Please ensure the data exists in the relative path.")
@@ -86,12 +87,12 @@ typo_map = {
     "aveolar capillary type 1": "alveolar capillary type 1"
 }
 
-if 'cell_type_individual' in adata.obs.columns:
-    print("Checking and fixing known typos in cell_type_individual column...")
-    adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].replace(typo_map)
-    # If it's a categorical column, we might need to remove unused categories
-    if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
-        adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].cat.remove_unused_categories()
+adata.obs["cell_type_individual"] = adata.obs[cell_column(adata.obs)]
+print("Checking and fixing known typos in cell_type_individual column...")
+adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].replace(typo_map)
+# If it's a categorical column, we might need to remove unused categories
+if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
+    adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].cat.remove_unused_categories()
 
 ordered_list = []
 for major, minors in cell_hierarchy.items():

@@ -1,0 +1,9 @@
+section,group,side,annotation,n_section,n_has2_high_high,n_annotation,n_intersection,status
+250603WP1L,WP,left,alveolar adventitial fibroblast,21246,6018,592,186,observed
+250603WP1L,WP,left,T regulatory cell,21246,6018,611,165,observed
+250603WP1R,WP,right,alveolar adventitial fibroblast,20386,5736,872,254,observed
+250603WP1R,WP,right,T regulatory cell,20386,5736,356,109,observed
+250603HP1L,HP,left,alveolar adventitial fibroblast,23298,6161,180,65,observed
+250603HP1L,HP,left,T regulatory cell,23298,6161,1186,319,observed
+250603HP1R,HP,right,alveolar adventitial fibroblast,18748,5498,165,53,observed
+250603HP1R,HP,right,T regulatory cell,18748,5498,799,242,observed

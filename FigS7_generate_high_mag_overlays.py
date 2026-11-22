@@ -7,6 +7,7 @@
 # ==============================================================================
 
 import os
+from spatial_inputs import sample_column
 import scanpy as sc
 import numpy as np
 import scipy.sparse as sp
@@ -44,15 +45,10 @@ def main():
     data_path = os.path.join(root_dir, "038-1_annotated_final.h5ad")
     out_dir = os.path.join(root_dir, "Spatial_Feature_Plots")
     os.makedirs(out_dir, exist_ok=True)
-    SAMPLE_COL = 'sample'
 
     print(f"Loading data from: {data_path} ...")
-    try:
-        adata = sc.read_h5ad(data_path)
-        print("Loading complete.")
-    except FileNotFoundError:
-        print(f"Error: Data file not found at {data_path}. Please ensure the .h5ad file is in the './data' directory.")
-        return
+    adata = sc.read_h5ad(data_path)
+    SAMPLE_COL = sample_column(adata.obs)
 
     # ==========================================
     # 2. Define Anatomical Regions of Interest (ROIs)

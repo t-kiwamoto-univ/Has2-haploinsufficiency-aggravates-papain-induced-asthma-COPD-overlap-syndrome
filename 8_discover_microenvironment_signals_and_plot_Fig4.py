@@ -1,216 +1,192 @@
-# ==============================================================================
-# Script: discover_microenvironment_signals_and_plot_Fig4.py
-# Objective: Data-Driven Microenvironment-Specific Signal Discovery & Compact Visualization
-# Strategy: 
-# 1. Fetch Ligand/Receptor database dynamically from OmniPath to avoid hardcoding.
-# 2. Extract expression directly from raw .h5ad to prevent data manipulation.
-# 3. Output compact "Figure S8 style" grouped bar plots and summary CSVs.
-# ==============================================================================
-
-import os
-import sys
+"""Section-level Figure 4 audit using a fixed candidate universe."""
+import argparse
+import hashlib
 import json
-import urllib.request
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
-import scanpy as sc
-import squidpy as sq
-import matplotlib.pyplot as plt
+from scipy import sparse
 
-def calculate_lisa_mask(adata_subset, gene, epsilon_z):
-    """
-    Robust calculation of spatial autocorrelation (High-High cluster) using LISA.
-    """
-    var_names = adata_subset.raw.var_names if adata_subset.raw is not None else adata_subset.var_names
-    matches = [g for g in var_names if g.upper() == gene.upper()]
-    if not matches: 
-        return np.zeros(adata_subset.n_obs, dtype=bool)
-    
-    expr = adata_subset.raw[:, matches[0]].X if adata_subset.raw is not None else adata_subset[:, matches[0]].X
-    expr = expr.toarray().flatten() if sp.issparse(expr) else expr.flatten()
+from spatial_inputs import cell_column, sample_column
+
+DATA = Path(__file__).resolve().parent / "data"
+WP = ["250603WP1L", "250603WP1R"]
+HP = ["250603HP1L", "250603HP1R"]
+SAMPLES = WP + HP
+TARGETS = ["alveolar adventitial fibroblast", "T regulatory cell"]
+
+
+def read_candidates(path):
+    # Either an archived OmniPath response in the original format, or a frozen gene list.
+    if path.suffix.lower() == ".json":
+        records = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(records, list) or not records:
+            raise ValueError("Expected the archived OmniPath JSON array of interaction records")
+        genes = [row[field] for row in records for field in ("source_genesymbol", "target_genesymbol")]
+    else:
+        frame = pd.read_csv(path, sep="\t", dtype=str, encoding="utf-8-sig", keep_default_na=False)
+        genes = frame["gene"].tolist()
+    if not genes or not all(isinstance(g, str) and g.strip() for g in genes):
+        raise ValueError(f"Empty or invalid gene in {path}")
+    return list(dict.fromkeys(g.strip().capitalize() for g in genes))
+
+
+def expression_source(adata):
+    return adata.raw if adata.raw is not None else adata
+
+
+def high_high(section):
+    source = expression_source(section)
+    hits = [g for g in source.var_names if g.upper() == "HAS2"]
+    if len(hits) != 1:
+        raise ValueError(f"Expected one measured Has2 feature, found {hits}")
+    values = source[:, hits].X
+    expr = np.asarray(values.toarray() if sparse.issparse(values) else values).reshape(-1)
+    if not np.isfinite(expr).all():
+        raise ValueError("Has2 expression contains non-finite values")
     expr = np.maximum(expr, 0)
-    
-    if 'spatial_connectivities' not in adata_subset.obsp:
-        sq.gr.spatial_neighbors(adata_subset, coord_type="generic")
-        
-    W = adata_subset.obsp['spatial_connectivities'].copy()
-    row_sums = W.sum(axis=1).A1
-    row_sums[row_sums == 0] = 1.0 
-    W_norm = W.multiply(1.0 / row_sums[:, np.newaxis])
-    
-    spatial_lag = W_norm.dot(expr)
-    with np.errstate(invalid='ignore', divide='ignore'):
-        z_y = (expr - np.mean(expr)) / (np.std(expr) + epsilon_z)
-        z_lag = (spatial_lag - np.mean(spatial_lag)) / (np.std(spatial_lag) + epsilon_z)
-    
-    return (z_y > 0) & (z_lag > 0) & (expr > 0)
+    if "spatial_connectivities" not in section.obsp:
+        if "spatial" not in section.obsm:
+            raise ValueError("Missing both spatial coordinates and neighborhood graph")
+        import squidpy as sq
+        sq.gr.spatial_neighbors(section, coord_type="generic", n_neighs=6)
+    weights = sparse.csr_matrix(section.obsp["spatial_connectivities"], dtype=float)
+    if weights.shape != (len(expr), len(expr)) or not np.isfinite(weights.data).all() or (weights.data < 0).any():
+        raise ValueError("Invalid spatial neighborhood graph")
+    totals = np.asarray(weights.sum(axis=1)).ravel()
+    totals[totals == 0] = 1
+    lag = weights.multiply(1 / totals[:, None]).dot(expr)
+    z_expr = (expr - expr.mean()) / (expr.std() + 1e-9)
+    z_lag = (lag - lag.mean()) / (lag.std() + 1e-9)
+    return (expr > 0) & (z_expr > 0) & (z_lag > 0)
+
+
+def section_results(adata, genes=None):
+    sample = sample_column(adata.obs)
+    cell_type = cell_column(adata.obs)
+    missing = sorted(set(SAMPLES) - set(adata.obs[sample]))
+    if missing:
+        raise ValueError(f"Required sections missing from the annotated dataset: {missing}")
+    records = []
+    means = {label: pd.DataFrame(np.nan, index=pd.Index(genes, name="gene"), columns=SAMPLES)
+             for label in TARGETS} if genes is not None else {}
+    for name in SAMPLES:
+        section = adata[adata.obs[sample] == name].copy()
+        hh = high_high(section)
+        for label in TARGETS:
+            annotated = section.obs[cell_type].eq(label).to_numpy(dtype=bool)
+            region = hh & annotated
+            count = int(region.sum())
+            records.append(dict(section=name, group="WP" if name in WP else "HP",
+                                side="left" if name.endswith("L") else "right", annotation=label,
+                                n_section=section.n_obs, n_has2_high_high=int(hh.sum()),
+                                n_annotation=int(annotated.sum()), n_intersection=count,
+                                status="observed" if count else "empty_region"))
+            if genes is not None and count:
+                x = expression_source(section)[region, genes].X
+                values = np.asarray(x.mean(axis=0)).reshape(-1)
+                if not np.isfinite(values).all() or (values < 0).any():
+                    raise ValueError(f"{name}, {label}: invalid mean expression; check normalization")
+                means[label][name] = values
+    return pd.DataFrame(records), means
+
+
+def rank_candidates(frame):
+    frame = frame.copy()
+    frame["WP_Mean"] = frame[WP].mean(axis=1, skipna=False)
+    frame["HP_Mean"] = frame[HP].mean(axis=1, skipna=False)
+    frame["Log2_FC"] = np.log2((frame["HP_Mean"] + 0.001) / (frame["WP_Mean"] + 0.001))
+    complete = frame[SAMPLES].notna().all(axis=1)
+    consistent = frame[HP].min(axis=1, skipna=False) > frame[WP].max(axis=1, skipna=False)
+    frame["Consistent_Up"] = consistent.astype("boolean").where(complete)
+    eligible = frame.loc[complete & (frame["HP_Mean"] > 0.05)]
+    # Ties follow feature order in the archived expression matrix.
+    top = eligible.sort_values(["Consistent_Up", "Log2_FC"], ascending=False, kind="stable").head(10)
+    return frame, top
+
+
+def plot(top_by_label, incomplete, directory):
+    import matplotlib.pyplot as plt
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharey="row", constrained_layout=True)
+    for i, label in enumerate(TARGETS):
+        frame = top_by_label[label]
+        for j, (group, samples, color) in enumerate([("WP", WP, "#8b9dc3"), ("HP", HP, "#d98880")]):
+            ax = axes[i, j]
+            ax.set_title(f"{label} | {group}")
+            if frame.empty:
+                message = "Not estimable: empty region" if label in incomplete else "No eligible candidates"
+                ax.text(0.5, 0.5, message, transform=ax.transAxes, ha="center")
+                ax.set_xticks([])
+                continue
+            positions = np.arange(len(frame))
+            ax.bar(positions, frame[group + "_Mean"], color=color)
+            for name, marker in zip(samples, ["o", "^"]):
+                ax.scatter(positions, frame[name], marker=marker, color="black", s=20,
+                           label="Left section" if name.endswith("L") else "Right section")
+            ax.set_xticks(positions, frame.index, rotation=45, ha="right")
+            ax.set_ylabel("Mean expression")
+            ax.legend()
+    for extension in ["png", "pdf"]:
+        fig.savefig(directory / f"Figure4_section_audit.{extension}", dpi=300)
+    plt.close(fig)
 
 
 def main():
-    # ==========================================
-    # 1. Configuration and Path Setup
-    # ==========================================
-    root_dir = "./data"
-    data_path = os.path.join(root_dir, "038-1_annotated_final.h5ad")
-    out_dir = os.path.join(root_dir, "Spatial_Feature_Plots")
-    os.makedirs(out_dir, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--adata", type=Path, default=DATA / "038-1_annotated_final.h5ad")
+    parser.add_argument("--candidates", type=Path, default=DATA / "figure4_candidates.tsv")
+    parser.add_argument("--counts-only", action="store_true", help="Inspect region sizes without using a candidate list")
+    parser.add_argument("--output-dir", type=Path, help="A new or empty directory")
+    args = parser.parse_args()
+    if not args.adata.is_file():
+        parser.error(f"Annotated H5AD missing: {args.adata}")
+    if not args.counts_only and not args.candidates.is_file():
+        parser.error(f"Fixed candidate list missing: {args.candidates}")
+    directory = args.output_dir or DATA / ("Figure4_counts" if args.counts_only else "Figure4_reanalysis")
+    if directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
+        parser.error(f"Output directory must be new or empty: {directory}")
+    candidates = None if args.counts_only else read_candidates(args.candidates)
+    from anndata import read_h5ad
+    adata = read_h5ad(args.adata)
+    measured = list(expression_source(adata).var_names)
+    genes = None
+    if candidates is not None:
+        universe = set(candidates)
+        genes = [g for g in measured if g.capitalize() in universe]
+        if not genes or len({g.capitalize() for g in genes}) != len(genes):
+            raise ValueError("Candidate/feature matching is empty or ambiguous")
+    counts, means = section_results(adata, genes)
+    directory.mkdir(parents=True, exist_ok=True)
+    counts.to_csv(directory / "section_counts.csv", index=False)
+    source_info = {
+        "annotated_file": args.adata.name,
+        "expression_matrix": "raw.X" if adata.raw is not None else "X",
+        "sample_column": sample_column(adata.obs),
+        "annotation_column": cell_column(adata.obs),
+        "mode": "counts_only" if args.counts_only else "full",
+    }
+    if candidates is not None:
+        source_info.update(candidate_file=args.candidates.name,
+                           candidate_sha256=hashlib.sha256(args.candidates.read_bytes()).hexdigest(),
+                           supplied_unique_symbols=len(candidates), matched_features=len(genes))
+    (directory / "run_inputs.json").write_text(json.dumps(source_info, indent=2) + "\n", encoding="utf-8")
+    incomplete = set(counts.loc[counts.n_intersection == 0, "annotation"])
+    if incomplete:
+        print("Four-section ranking not estimable for: " + ", ".join(sorted(incomplete)))
+    if genes is not None:
+        matched = {g.capitalize(): g for g in genes}
+        pd.DataFrame({"candidate": candidates, "measured_feature": [matched.get(c) for c in candidates]}).to_csv(
+            directory / "candidate_coverage.csv", index=False, na_rep="NA")
+        top_by_label = {}
+        for label, frame in means.items():
+            all_genes, top_by_label[label] = rank_candidates(frame)
+            suffix = label.replace(" ", "_")
+            all_genes.to_csv(directory / f"All_candidates_{suffix}.csv", na_rep="NA")
+            top_by_label[label].to_csv(directory / f"Top10_LR_Signals_{suffix}.csv", na_rep="NA")
+        plot(top_by_label, incomplete, directory)
+    print(f"Results: {directory}")
 
-    LISA_GENE = 'Has2'
-    SAMPLE_COL = 'sample'
-    CELLTYPE_COL = 'cell_type' # Specify the column name for cell type annotations
-
-    wp_samples = ['250603WP1L', '250603WP1R']
-    hp_samples = ['250603HP1L', '250603HP1R']
-    valid_samples = wp_samples + hp_samples
-
-    # Hyperparameters for robust calculation
-    EPSILON_Z = 1e-9          
-    EPSILON_LOG2FC = 1e-3     
-    MIN_EXPR_THRESHOLD = 0.05 
-
-    print(f"Loading raw data from: {data_path} ...")
-    try:
-        adata = sc.read_h5ad(data_path)
-        print("Loading complete.")
-    except FileNotFoundError:
-        print(f"Error: {data_path} not found. Ensure the dataset is located in the './data' directory.")
-        sys.exit(1)
-
-    # --- FAILSAFE: Clear unstructured metadata to prevent anndata version conflicts ---
-    if hasattr(adata, 'uns'):
-        adata.uns.clear()
-        print("Cleared .uns metadata to prevent version compatibility issues.")
-
-    # ==========================================
-    # 2. Fetch Ligand & Receptor Database dynamically
-    # ==========================================
-    print("\n--- Fetching Ligand & Receptor Database from OmniPath ---")
-    try:
-        url = "https://omnipathdb.org/interactions?datasets=ligrecextra&genesymbols=1&format=json"
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req) as response:
-            data_json = json.loads(response.read().decode())
-        
-        lr_genes = set()
-        for item in data_json:
-            lr_genes.add(item['source_genesymbol'].capitalize())
-            lr_genes.add(item['target_genesymbol'].capitalize())
-        print(f"Loaded {len(lr_genes)} unique LR genes from OmniPath.")
-    except Exception as e:
-        print(f"Warning: Failed to fetch online DB ({e}). Using adata var_names fallback.")
-        lr_genes = set([g.capitalize() for g in adata.var_names])
-
-    # Identify target LR genes present in the dataset
-    all_vars = adata.raw.var_names if adata.raw is not None else adata.var_names
-    target_lr_in_data = [g for g in all_vars if g in lr_genes or g.capitalize() in lr_genes]
-
-    # ==========================================
-    # 3. Discovery Pipeline Function
-    # ==========================================
-    def discover_top_microenvironment_signals(target_celltype):
-        """Unbiased extraction and ranking of LR signals in the specified microenvironment"""
-        print(f"\nExtracting signals for '{target_celltype}' within the {LISA_GENE} High-High cluster...")
-        sample_expr_dict = {}
-        
-        for smp in valid_samples:
-            adata_smp = adata[adata.obs[SAMPLE_COL] == smp].copy()
-            
-            hh_mask = calculate_lisa_mask(adata_smp, LISA_GENE, EPSILON_Z)
-            celltype_mask = (adata_smp.obs[CELLTYPE_COL] == target_celltype).values
-            final_mask = hh_mask & celltype_mask
-            
-            if final_mask.sum() == 0:
-                sample_expr_dict[smp] = pd.Series(0.0, index=target_lr_in_data)
-                continue
-                
-            sub_target = adata_smp[final_mask]
-            expr_matrix = sub_target.raw[:, target_lr_in_data].X if sub_target.raw is not None else sub_target[:, target_lr_in_data].X
-            
-            if sp.issparse(expr_matrix): 
-                mean_expr = np.array(expr_matrix.mean(axis=0)).flatten()
-            else: 
-                mean_expr = expr_matrix.mean(axis=0)
-                
-            sample_expr_dict[smp] = pd.Series(mean_expr, index=target_lr_in_data)
-
-        df_summary = pd.DataFrame(sample_expr_dict)
-        
-        # Calculate group means
-        df_summary['WP_Mean'] = df_summary[wp_samples].mean(axis=1)
-        df_summary['HP_Mean'] = df_summary[hp_samples].mean(axis=1)
-
-        # Filter & Rank
-        df_filtered = df_summary[df_summary['HP_Mean'] > MIN_EXPR_THRESHOLD].copy()
-        df_filtered['Log2_FC'] = np.log2((df_filtered['HP_Mean'] + EPSILON_LOG2FC) / (df_filtered['WP_Mean'] + EPSILON_LOG2FC))
-        df_filtered['Consistent_Up'] = df_filtered[hp_samples].min(axis=1) > df_filtered[wp_samples].max(axis=1)
-        
-        df_top10 = df_filtered.sort_values(by=['Consistent_Up', 'Log2_FC'], ascending=[False, False]).head(10)
-        
-        # Export CSV for supplementary transparency
-        csv_path = os.path.join(out_dir, f"Top10_LR_Signals_{target_celltype.replace(' ', '_')}.csv")
-        df_top10.to_csv(csv_path, encoding='utf-8-sig')
-        print(f"Top 10 candidates saved to: {csv_path}")
-        
-        return df_top10
-
-    # Execute discovery pipeline
-    df_top10_fibro = discover_top_microenvironment_signals('alveolar adventitial fibroblast')
-    df_top10_treg = discover_top_microenvironment_signals('T regulatory cell')
-
-    # ==========================================
-    # 4. Compact Plotting Execution
-    # ==========================================
-    print("\n--- Generating Compact Figure 4 ---")
-    fig, axes = plt.subplots(2, 1, figsize=(12, 10))
-    fig.subplots_adjust(hspace=0.4)
-
-    bar_width = 0.35
-    colors = {'WP': '#8b9dc3', 'HP': '#d98880'}
-
-    def plot_compact_panel(ax, df_top10, title):
-        genes = df_top10.index.tolist()
-        x = np.arange(len(genes))
-        
-        wp_m = df_top10['WP_Mean'].values
-        hp_m = df_top10['HP_Mean'].values
-        wp_r1 = df_top10[wp_samples[0]].values
-        wp_r2 = df_top10[wp_samples[1]].values
-        hp_r1 = df_top10[hp_samples[0]].values
-        hp_r2 = df_top10[hp_samples[1]].values
-        
-        # Bar plots (Group Means)
-        ax.bar(x - bar_width/2, wp_m, bar_width, label='WT-Papain', color=colors['WP'], alpha=0.9)
-        # Applied italicized math format to the label
-        ax.bar(x + bar_width/2, hp_m, bar_width, label='$Has2^{+/-}$-Papain', color=colors['HP'], alpha=0.9)
-        
-        # Scatter plots (Biological/Anatomical Replicates)
-        dot_x_wp, dot_x_hp = x - bar_width/2, x + bar_width/2
-        ax.scatter(dot_x_wp, wp_r1, color='gray', edgecolor='black', zorder=3, s=40)
-        ax.scatter(dot_x_wp, wp_r2, color='gray', edgecolor='black', zorder=3, s=40)
-        ax.scatter(dot_x_hp, hp_r1, color='gray', edgecolor='black', zorder=3, s=40)
-        ax.scatter(dot_x_hp, hp_r2, color='gray', edgecolor='black', zorder=3, s=40)
-        
-        # Aesthetics formatting
-        ax.set_title(title, fontsize=16, fontweight='bold', pad=15)
-        ax.set_ylabel('Expression Level', fontsize=12, fontweight='bold')
-        ax.set_xticks(x)
-        ax.set_xticklabels(genes, rotation=45, ha='right', fontsize=12, fontstyle='italic')
-        ax.grid(axis='y', linestyle='--', alpha=0.7)
-        ax.spines['top'].set_visible(False)
-        ax.spines['right'].set_visible(False)
-
-    # Replaced 'Niche' with 'Microenvironment'
-    plot_compact_panel(axes[0], df_top10_fibro, '(A) Alveolar Adventitial Fibroblast-Associated Microenvironment')
-    axes[0].legend(loc='upper right', fontsize=11)
-    plot_compact_panel(axes[1], df_top10_treg, '(B) T Regulatory Cell-Associated Microenvironment')
-
-    # Save outputs
-    png_out = os.path.join(out_dir, "Figure4_Compact_EndToEnd.png")
-    pdf_out = os.path.join(out_dir, "Figure4_Compact_EndToEnd.pdf")
-    plt.savefig(png_out, dpi=300, bbox_inches="tight", facecolor='white')
-    plt.savefig(pdf_out, format='pdf', bbox_inches="tight")
-    print(f"Plots successfully saved to: {out_dir}")
 
 if __name__ == "__main__":
     main()

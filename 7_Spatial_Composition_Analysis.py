@@ -4,6 +4,7 @@
 # Outputs: Stacked bar charts per anatomical section
 # ==========================================
 import os
+from spatial_inputs import cell_column, sample_column
 import scanpy as sc
 import squidpy as sq
 import numpy as np
@@ -22,7 +23,7 @@ root_dir = "./"
 file_name = "038-1_annotated_final.h5ad"
 
 # Robust path joining to prevent OS-specific slash conflicts
-file_path = os.path.join(root_dir, file_name).replace("\\", "/")
+file_path = os.path.join(root_dir, "data", file_name).replace("\\", "/")
 
 if not os.path.exists(file_path):
     raise FileNotFoundError(f"Data file not found: {file_path}\nPlease ensure the path is correctly mapped.")
@@ -40,7 +41,7 @@ os.makedirs(output_dir, exist_ok=True)
 # ==========================================
 BASE_GENE = "Has2"
 PARTNER_GENES = ["Macf1", "Il2rb"]
-SAMPLE_COL = "sample"
+SAMPLE_COL = sample_column(adata.obs)
 TARGET_GROUPS = ["WP", "HP"]
 
 # Mathematical constant to prevent zero-division errors during Z-score calculation
@@ -55,11 +56,11 @@ typo_map = {
     "aveolar macrophage": "alveolar macrophage",
     "aveolar capillary type 1": "alveolar capillary type 1"
 }
-if 'cell_type_individual' in adata.obs.columns:
-    adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].replace(typo_map)
-    # If categorical, clean up unused categories
-    if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
-        adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].cat.remove_unused_categories()
+adata.obs["cell_type_individual"] = adata.obs[cell_column(adata.obs)]
+adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].replace(typo_map)
+# If categorical, clean up unused categories
+if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
+    adata.obs['cell_type_individual'] = adata.obs['cell_type_individual'].cat.remove_unused_categories()
 
 # Extract only target group samples
 sub_adata = adata[adata.obs['Group'].isin(TARGET_GROUPS)].copy()
