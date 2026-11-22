@@ -22,6 +22,7 @@ os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import gc
+from spatial_inputs import required_genes, require_sections
 import numpy as np
 import anndata as ad
 import pandas as pd
@@ -86,6 +87,9 @@ def main():
             raise FileNotFoundError(error_msg)
             
         adata_tmp = sc.read_h5ad(file_path)
+        if not adata_tmp.n_obs:
+            raise ValueError(f"Required section {sample} has no input observations")
+
         
         centroid = ["centroid_x_um", "centroid_y_um"]
         if all(key in adata_tmp.obs for key in centroid):
@@ -117,7 +121,7 @@ def main():
     # =========================================================
     print("Calculating QC metrics manually to minimize memory overhead...")
     hk_genes = ['Actb', 'Eif3a']
-    hk_present = [g for g in hk_genes if g in adata.var_names]
+    hk_present = list(required_genes(adata.var_names, hk_genes).values())
     adata.var['hk'] = adata.var_names.isin(hk_present)
     
     # Compute QC metrics manually to save memory
@@ -148,6 +152,7 @@ def main():
     if adata.n_obs == 0: 
         raise ValueError("QC Error: Cells reduced to 0 after filtering.")
     
+    require_sections(adata.obs["sample_name"], sample_names)
     total_cells_after = adata.n_obs
     adata.obs[qc_cols].describe().to_csv(os.path.join(root_dir, "Supp_Table_QC_after.csv"))
 

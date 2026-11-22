@@ -1,6 +1,6 @@
 import os
 import gc
-from spatial_inputs import read_marker_dictionary, sample_column
+from spatial_inputs import read_marker_dictionary, required_genes, require_sections, sample_column
 import warnings
 import numpy as np
 import pandas as pd
@@ -127,14 +127,17 @@ def main():
     adata = sc.read_h5ad(load_path)
     
     adata.obs["sample_name"] = adata.obs[sample_column(adata.obs)]
+    require_sections(adata.obs["sample_name"], sample_names)
 
     # ---------------------------------------------------------
     # 3-1. Marker Scoring & Spatial Smoothing
     # ---------------------------------------------------------
     print("Preprocessing (Module Scoring & Spatial Smoothing)...")
+    scoring_names = adata.raw.var_names if adata.raw is not None else adata.var_names
+    markers = required_genes(scoring_names, {g for genes in marker_genes_dict.values() for g in genes})
     scored_labels = []
     for cell_type, genes in marker_genes_dict.items():
-        valid_genes = [g for g in genes if g in adata.var_names]
+        valid_genes = [markers[g] for g in genes]
         if valid_genes:
             # Note: n_bins=10 and ctrl_size=5 are optimized for the sparsity of spatial transcriptomics data
             sc.tl.score_genes(adata, gene_list=valid_genes, score_name=cell_type, 
@@ -150,7 +153,9 @@ def main():
     # 3-2. Negative Selection for ILCs (Immunological Gating)
     # ---------------------------------------------------------
     # Exclude cells expressing T-cell lineage markers from being classified as Innate Lymphoid Cells
-    valid_neg_genes = [g for g in ['Cd4', 'Cd3d', 'Cd3g', 'Cd8a', 'Cd8b'] if g in adata.var_names]
+    valid_neg_genes = list(required_genes(adata.var_names, ["Cd4", "Cd3d", "Cd3g", "Cd8a"]).values())
+    if "Cd8b" in adata.var_names:
+        valid_neg_genes.append("Cd8b")
     if "Innate lymphoid cell" in scores_df.columns and valid_neg_genes:
         smoothed_neg_df = apply_spatial_smoothing_gaussian(adata, sc.get.obs_df(adata, keys=valid_neg_genes), sigma=SMOOTHING_SIGMA)
         is_expressing_neg = pd.concat([fit_gmm_on_smoothed(smoothed_neg_df[g], g) for g in valid_neg_genes], axis=1).any(axis=1)
@@ -197,7 +202,8 @@ def main():
     # ---------------------------------------------------------
     print("Refining Th cell subsets (Th1, Th2, Th17, Treg)...")
     th_marker_dict = {"Th2 cell": "Gata3", "Th1 cell": "Tnf", "Th17 cell": "Rorc", "T regulatory cell": "Foxp3", "CD4+ T cell": "Cd4", "CD8+ T cell": "Cd8a"}
-    valid_th_markers = {k: v for k, v in th_marker_dict.items() if v in adata.var_names}
+    th_features = required_genes(adata.var_names, th_marker_dict.values())
+    valid_th_markers = {k: th_features[v] for k, v in th_marker_dict.items()}
 
     if valid_th_markers:
         smoothed_th_df = apply_spatial_smoothing_gaussian(adata, sc.get.obs_df(adata, keys=list(valid_th_markers.values())), sigma=SMOOTHING_SIGMA)

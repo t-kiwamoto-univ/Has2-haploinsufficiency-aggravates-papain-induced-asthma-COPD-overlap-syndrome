@@ -94,3 +94,15 @@ The full-run directory is `data/Figure4_reanalysis/`. For a second run, add e.g.
 ## Other spatial scripts
 
 Scripts 3 and 5 summarize cellular composition and expression. Scripts 4 and 6 examine spatial RNA co-detection, script 7 describes the composition of selected regions, and the FigS7 and FigS8–9 scripts draw local overlays. All take the annotated H5AD as input.
+
+## Missing inputs and empty regions
+
+The scripts check required features in the expression matrix they use and stop with the name of a missing feature or required section. The six-section figures use the left and right sections from each of three mice. The regional composition analysis uses the four papain sections. The zoomed panels use six preselected boxes across three specified sections. A measured gene with zero signal in an observed region is a valid result.
+
+| Analysis | Output relative to the repository root | Interpretation |
+| --- | --- | --- |
+| Figure 3 | `data/Spatial_Feature_Plots/Figure3_Has2_region_counts.csv` | One row per section. A zero count records the absence of a Has2 High–High region. Within-region summaries are marked `not_estimable` with reason `no_Has2_high_high_observations`. The spatial map still displays the measured section. |
+| Figures S7 and S8–S9 | `data/Spatial_Feature_Plots/Figure_S7_ROI_counts.csv` and `Figure_S8_S9_ROI_counts.csv` in the same folder | One row per planned box with section, region, coordinate limits and observed count. `not_estimable` with `no_observations_in_roi` means the box contains zero observations. The panel displays this status. |
+| Script 6, co-detection | `data/plots/co_detection/Has2_Codetection_Stats.csv` | Includes every section/partner pair and the counts for the section, Has2 region and overlap. A zero Has2-region denominator gives `NA` with a reason. With a positive denominator, zero overlap gives 0%. A group bar requires both sections, and estimable single-section points remain visible. |
+| Script 7, cell composition | `plots/microenvironment_composition/Has2_Microenv_Regions.csv` and `Has2_{partner}_Composition.csv` | Includes all four sections for each partner, with counts and a reason for an empty intersection. Those composition percentages are `NA`. The plot marks these sections and the two-section mean comparison is skipped for that partner. |
+| Script 5, expression heatmap | `plots/heatmap/Expression_Trends_Eligibility.csv` | Records the number of nonmissing observations per group and the reason when the fold change cannot be estimated for an evaluated gene/cell-type pair. The original eligible-only CSV and heatmap use the same count and detection thresholds. |

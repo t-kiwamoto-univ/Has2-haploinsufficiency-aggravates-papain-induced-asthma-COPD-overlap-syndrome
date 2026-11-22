@@ -4,7 +4,7 @@
 # WC, WP and HP each contributed left and right lung sections from one mouse.
 # ==========================================
 import os
-from spatial_inputs import sample_column, cell_column
+from spatial_inputs import sample_column, cell_column, require_sections
 import scanpy as sc
 import pandas as pd
 import numpy as np
@@ -36,6 +36,7 @@ print(f"Using Sample Column: '{SAMPLE_COL}' | Cell Type Column: '{CELLTYPE_COL}'
 # ==========================================
 # Standard order for the 6 samples (WC, WP, HP)
 all_samples = list(adata.obs[SAMPLE_COL].unique())
+require_sections(all_samples)
 
 def get_sort_key(smp_name):
     smp_str = str(smp_name).upper()

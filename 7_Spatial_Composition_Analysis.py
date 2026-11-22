@@ -4,7 +4,8 @@
 # Outputs: Stacked bar charts per anatomical section
 # ==========================================
 import os
-from spatial_inputs import cell_column, sample_column
+from spatial_inputs import (STUDY_SECTIONS, cell_column, expression_source, required_genes,
+                            require_sections, sample_column)
 import scanpy as sc
 import squidpy as sq
 import numpy as np
@@ -64,7 +65,9 @@ if pd.api.types.is_categorical_dtype(adata.obs['cell_type_individual']):
 
 # Extract only target group samples
 sub_adata = adata[adata.obs['Group'].isin(TARGET_GROUPS)].copy()
-valid_samples = sub_adata.obs[SAMPLE_COL].unique()
+valid_samples = [s for s in STUDY_SECTIONS if any(g in s for g in TARGET_GROUPS)]
+require_sections(sub_adata.obs[SAMPLE_COL], valid_samples)
+features = required_genes(expression_source(sub_adata).var_names, [BASE_GENE, *PARTNER_GENES])
 
 # ==========================================
 # 2. Robust LISA Hotspot Masking Function
@@ -107,51 +110,41 @@ def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
 # ==========================================
 print("\n--- Calculating Robust Microenvironment Compositions (LISA Intersections) ---")
 
-def get_microenvironment_composition(partner_gene):
-    composition_list = []
-    
-    for smp in valid_samples:
-        adata_smp = sub_adata[sub_adata.obs[SAMPLE_COL] == smp].copy()
-        
-        # Calculate LISA mask for each sample
-        base_mask = calculate_lisa_mask(adata_smp, BASE_GENE)
-        partner_mask = calculate_lisa_mask(adata_smp, partner_gene)
-        
-        # Determine Double Positive (co-detected clusters)
-        dp_mask = base_mask & partner_mask
-        dp_spots = adata_smp.obs[dp_mask]
-        
-        if len(dp_spots) == 0:
-            print(f"Warning: No {BASE_GENE}+ {partner_gene}+ DP spots found in {smp}.")
-            continue
-            
-        # Count cell types and calculate percentages
-        counts = dp_spots['cell_type_individual'].value_counts()
-        pcts = (counts / counts.sum()) * 100
-        
-        for ct, pct in pcts.items():
-            if pct > 0:
-                group_name = dp_spots['Group'].iloc[0] if not dp_spots.empty else "Unknown"
-                composition_list.append({
-                    'Sample': smp,
-                    'Group': group_name,
-                    'Cell_Type': ct,
-                    'Percentage': pct
-                })
-                
-    if not composition_list:
-        return pd.DataFrame()
-        
-    df_comp = pd.DataFrame(composition_list)
-    # Pivot data for plotting (Index: Sample, Columns: Cell_Type, Values: Percentage)
-    pivot_df = df_comp.pivot(index='Sample', columns='Cell_Type', values='Percentage').fillna(0)
-    
-    # Sort index (WP -> HP) for better visualization
-    sorted_index = sorted(pivot_df.index, key=lambda x: ("WP" not in x, x))
-    return pivot_df.loc[sorted_index]
+region_records = []
 
-macf1_df = get_microenvironment_composition('Macf1')
-il2rb_df = get_microenvironment_composition('Il2rb')
+
+def get_microenvironment_composition(partner_gene):
+    rows = {}
+    for smp in valid_samples:
+        section = sub_adata[sub_adata.obs[SAMPLE_COL] == smp].copy()
+        base_mask = calculate_lisa_mask(section, features[BASE_GENE])
+        partner_mask = calculate_lisa_mask(section, features[partner_gene])
+        region = section.obs.loc[base_mask & partner_mask, 'cell_type_individual']
+        n = len(region)
+        region_records.append(dict(section=smp, partner=partner_gene, n_section=section.n_obs,
+                                   n_has2_high_high=int(base_mask.sum()),
+                                   n_partner_high_high=int(partner_mask.sum()), n_region=n,
+                                   status="observed" if n else "not_estimable",
+                                   reason="" if n else "no_double_high_high_observations"))
+        if n:
+            counts = region.value_counts()
+            rows[smp] = (counts[counts > 0] / n * 100).to_dict()
+
+    # Zeros apply only to unrepresented cell types in an observed region.
+    # Adding the empty sections after filling those zeros keeps their values missing.
+    composition = pd.DataFrame.from_dict(rows, orient="index").fillna(0.0)
+    if composition.shape[1] == 0:
+        composition = pd.DataFrame(columns=sorted(sub_adata.obs["cell_type_individual"].unique()),
+                                   dtype=float)
+    composition = composition.reindex(index=valid_samples, columns=sorted(composition.columns))
+    composition.index.name = "Sample"
+    composition.to_csv(os.path.join(output_dir, f"Has2_{partner_gene}_Composition.csv"), na_rep="NA")
+    return composition
+
+
+macf1_df = get_microenvironment_composition("Macf1")
+il2rb_df = get_microenvironment_composition("Il2rb")
+pd.DataFrame(region_records).to_csv(os.path.join(output_dir, "Has2_Microenv_Regions.csv"), index=False)
 
 # ==========================================
 # 4. Visualization: Stacked Bar Charts per Sample
@@ -172,27 +165,17 @@ base_italic = f"${BASE_GENE}$"
 macf1_italic = "$Macf1$"
 il2rb_italic = "$Il2rb$"
 
-# Panel A: Has2 + Macf1
-if not macf1_df.empty:
-    macf1_df.plot(kind='bar', stacked=True, ax=axes[0], 
-                  color=[color_dict.get(x) for x in macf1_df.columns], 
-                  edgecolor='black', linewidth=0.5, legend=False)
-    # Applied Italics and "Microenvironment" instead of "Niche"
-    axes[0].set_title(f'A. Cell Types in {base_italic}+ {macf1_italic}+ Microenvironment', fontsize=14, fontweight='bold')
-    axes[0].set_ylabel('Percentage (%)', fontsize=12)
-    axes[0].set_xlabel('Anatomical Replicates (n=2 per group)', fontsize=12)
-    axes[0].tick_params(axis='x', rotation=45)
-
-# Panel B: Has2 + Il2rb
-if not il2rb_df.empty:
-    il2rb_df.plot(kind='bar', stacked=True, ax=axes[1], 
-                  color=[color_dict.get(x) for x in il2rb_df.columns], 
-                  edgecolor='black', linewidth=0.5, legend=False)
-    # Applied Italics and "Microenvironment" instead of "Niche"
-    axes[1].set_title(f'B. Cell Types in {base_italic}+ {il2rb_italic}+ Microenvironment', fontsize=14, fontweight='bold')
-    axes[1].set_ylabel('Percentage (%)', fontsize=12)
-    axes[1].set_xlabel('Anatomical Replicates (n=2 per group)', fontsize=12)
-    axes[1].tick_params(axis='x', rotation=45)
+for ax, label, partner, frame in zip(axes, ("A", "B"), PARTNER_GENES, (macf1_df, il2rb_df)):
+    frame.plot(kind="bar", stacked=True, ax=ax, color=[color_dict[ct] for ct in frame.columns],
+               edgecolor="black", linewidth=0.5, legend=False)
+    for pos in np.flatnonzero(frame.isna().all(axis=1)):
+        ax.text(pos, 0.45, "Not estimable\n0 observations", ha="center", va="center",
+                transform=ax.get_xaxis_transform(), fontsize=8)
+    ax.set_title(f"{label}. Cell Types in {base_italic}+ ${partner}$+ Microenvironment",
+                 fontsize=14, fontweight="bold")
+    ax.set_ylabel("Percentage (%)", fontsize=12)
+    ax.set_xlabel("Left and right lung sections (one mouse per group)", fontsize=12)
+    ax.tick_params(axis="x", rotation=45)
 
 # Add common legend
 if all_cell_types:
@@ -221,8 +204,11 @@ def print_descriptive_changes(pivot_df, title, top_n=5):
     
     if not wp_samples or not hp_samples: return
     
-    wp_mean = pivot_df.loc[wp_samples].mean()
-    hp_mean = pivot_df.loc[hp_samples].mean()
+    if pivot_df.isna().any().any():
+        print(f"{title}: group comparison not estimable (empty region in a required section).")
+        return
+    wp_mean = pivot_df.loc[wp_samples].mean(skipna=False)
+    hp_mean = pivot_df.loc[hp_samples].mean(skipna=False)
     
     diff = (hp_mean - wp_mean).dropna()
     

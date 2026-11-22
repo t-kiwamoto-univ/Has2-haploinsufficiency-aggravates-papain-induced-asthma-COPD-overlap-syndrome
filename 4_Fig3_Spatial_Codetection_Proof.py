@@ -4,7 +4,7 @@
 # Sections are ordered by group: WT-PBS, WT-papain and Has2+/−-papain (one mouse per group).
 # ==========================================
 import os
-from spatial_inputs import sample_column
+from spatial_inputs import expression_source, required_genes, require_sections, sample_column
 import scanpy as sc
 import squidpy as sq
 import numpy as np
@@ -53,16 +53,8 @@ TARGET_ORDER = [
 # 3. Define LISA Mask function (Robust calculation of spatial autocorrelation)
 # ==========================================
 def calculate_lisa_mask(adata_subset, gene):
-    if adata_subset.raw is not None:
-        raw_vars = adata_subset.raw.var_names
-        matches = [g for g in raw_vars if g.upper() == gene.upper()]
-        if not matches: return np.zeros(adata_subset.n_obs, dtype=bool)
-        expr = adata_subset.raw[:, matches[0]].X
-    else:
-        matches = [g for g in adata_subset.var_names if g.upper() == gene.upper()]
-        if not matches: return np.zeros(adata_subset.n_obs, dtype=bool)
-        expr = adata_subset[:, matches[0]].X
-        
+    expr = expression_source(adata_subset)[:, gene].X
+
     if sp.issparse(expr): expr = expr.toarray().flatten()
     else: expr = expr.flatten()
     
@@ -90,18 +82,19 @@ def calculate_lisa_mask(adata_subset, gene):
 print(f"--- Calculating {LISA_GENE} High-High Cluster for 6 anatomically ordered samples ---")
 adata.obs[f'{LISA_GENE}_Cluster'] = 'Non-Cluster'
 
-# Verify target samples in dataset and list in specified order
-available_samples = set(adata.obs[SAMPLE_COL].unique())
-valid_samples = [smp for smp in TARGET_ORDER if smp in available_samples]
+require_sections(adata.obs[SAMPLE_COL], TARGET_ORDER)
+resolved = required_genes(expression_source(adata).var_names, [LISA_GENE, *TARGET_FEATURES])
+region_counts = []
 
-if len(valid_samples) != len(TARGET_ORDER):
-    missing = set(TARGET_ORDER) - set(valid_samples)
-    print(f"⚠️ Warning: Missing samples in dataset: {missing}")
-
-for smp in valid_samples:
+for smp in TARGET_ORDER:
     smp_mask = adata.obs[SAMPLE_COL] == smp
     adata_smp = adata[smp_mask].copy()
-    hh_mask = calculate_lisa_mask(adata_smp, LISA_GENE)
+    hh_mask = calculate_lisa_mask(adata_smp, resolved[LISA_GENE])
+    count = int(hh_mask.sum())
+    region_counts.append(dict(section=smp, n_section=adata_smp.n_obs, n_region=count,
+                              status="observed" if count else "not_estimable",
+                              reason="" if count else "no_Has2_high_high_observations"))
+
     
     # Apply results to original adata (Changed Niche to Cluster)
     adata.obs.loc[smp_mask, f'{LISA_GENE}_Cluster'] = np.where(hh_mask, 'High-High Cluster', 'Non-Cluster')
@@ -114,32 +107,24 @@ adata.obs[f'{LISA_GENE}_Cluster'] = pd.Categorical(
 )
 
 # Determine columns to plot (Cluster + core gene + target genes)
-var_names = adata.raw.var_names if adata.raw is not None else adata.var_names
-features_to_plot = [f'{LISA_GENE}_Cluster', LISA_GENE.capitalize()]
-for g in TARGET_FEATURES:
-    matches = [v for v in var_names if v.upper() == g.upper()]
-    if matches:
-        features_to_plot.append(matches[0])
-    else:
-        print(f"⚠️ Gene {g} not found in dataset. Skipping.")
+features_to_plot = [f'{LISA_GENE}_Cluster', *resolved.values()]
+pd.DataFrame(region_counts).to_csv(os.path.join(out_dir, "Figure3_Has2_region_counts.csv"), index=False)
 
 # ==========================================
 # 5. Multi-panel spatial plot per sample (Comprehensive mapping)
 # ==========================================
 print(f"--- Plotting Spatial Features: {features_to_plot} ---")
 
-n_samples = len(valid_samples)
+n_samples = len(TARGET_ORDER)
 n_features = len(features_to_plot)
 
 # Build canvas (Rows: 6 Samples, Columns: Genes/Cluster)
 fig, axes = plt.subplots(n_samples, n_features, figsize=(4 * n_features, 4 * n_samples))
 section_label = "Six lung sections from three mice (one mouse per group, left and right lungs)"
-if n_samples != len(TARGET_ORDER):
-    section_label = f"{n_samples} of the six planned lung sections shown"
 fig.suptitle(f"Spatial RNA co-detection within the ${LISA_GENE}$-associated microenvironment\n{section_label}",
              fontsize=22, fontweight='bold', y=1.01)
 
-for i, smp in enumerate(valid_samples):
+for i, smp in enumerate(TARGET_ORDER):
     adata_smp = adata[adata.obs[SAMPLE_COL] == smp]
     
     # Automatically determine group name from sample ID and format with Italics
@@ -160,6 +145,10 @@ for i, smp in enumerate(valid_samples):
             palette = {'Non-Cluster': '#e0e0e0', 'High-High Cluster': '#d62728'}
             sc.pl.embedding(adata_smp, basis='spatial', color=feature, ax=ax, show=False, title='', 
                             palette=palette, size=DOT_SIZE, frameon=False, legend_loc=None)
+            if region_counts[i]["n_region"] == 0:
+                ax.text(0.5, 0.03, "No Has2 High–High observations within this section",
+                        ha="center", va="bottom", transform=ax.transAxes)
+
         else:
             sc.pl.embedding(adata_smp, basis='spatial', color=feature, ax=ax, show=False, title='', 
                             cmap='Reds', size=DOT_SIZE, frameon=False, vmin=0, colorbar_loc=None)

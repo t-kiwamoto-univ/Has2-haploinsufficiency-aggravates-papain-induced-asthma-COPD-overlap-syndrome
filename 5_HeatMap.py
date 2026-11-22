@@ -4,7 +4,7 @@
 # Outputs: CSV, PDF, SVG, PNG (300dpi)
 # ==========================================
 import os
-from spatial_inputs import cell_column
+from spatial_inputs import cell_column, required_genes, require_sections, sample_column
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -100,10 +100,10 @@ for major, minors in cell_hierarchy.items():
     ordered_list.extend(minors)
 
 target_genes = ["Has2", "Tgfb1", "Tgfbi"]
-valid_genes = [g for g in target_genes if g in adata.var_names]
-
-if not valid_genes:
-    raise ValueError(f"Error: Target genes {target_genes} not found in the dataset.")
+require_sections(adata.obs[sample_column(adata.obs)])
+if adata.raw is None:
+    raise ValueError("The expression heatmap requires the normalized raw matrix.")
+valid_genes = list(required_genes(adata.raw.var_names, target_genes).values())
 
 cell_types = adata.obs['cell_type_individual'].unique()
 
@@ -117,6 +117,7 @@ PSEUDO_COUNT = 1e-2
 
 df_genes = sc.get.obs_df(adata, keys=valid_genes + ['cell_type_individual', GROUP_COL], use_raw=True)
 all_stats = []
+audit = []
 
 for ctrl_group, targ_group in comparisons:
     print(f"\n=== Calculating expression trends for {', '.join(valid_genes)} ({targ_group} vs {ctrl_group}) ===")
@@ -137,19 +138,30 @@ for ctrl_group, targ_group in comparisons:
             ctrl_vals_exp = np.expm1(ctrl_vals_lognorm)
             targ_vals_exp = np.expm1(targ_vals_lognorm)
             
-            mean_ctrl = ctrl_vals_exp.mean() if len(ctrl_vals_exp) > 0 else 0
-            mean_targ = targ_vals_exp.mean() if len(targ_vals_exp) > 0 else 0
+            mean_ctrl = ctrl_vals_exp.mean() if len(ctrl_vals_exp) > 0 else np.nan
+            mean_targ = targ_vals_exp.mean() if len(targ_vals_exp) > 0 else np.nan
             
             # Calculate Log2FC
             log2fc = np.nan
-            frac_ctrl = (ctrl_vals_lognorm > 0).mean() if len(ctrl_vals_lognorm) > 0 else 0
-            frac_targ = (targ_vals_lognorm > 0).mean() if len(targ_vals_lognorm) > 0 else 0
+            frac_ctrl = (ctrl_vals_lognorm > 0).mean() if len(ctrl_vals_lognorm) > 0 else np.nan
+            frac_targ = (targ_vals_lognorm > 0).mean() if len(targ_vals_lognorm) > 0 else np.nan
             
             # Record values only if cell count and expression fraction thresholds are met
             if (len(ctrl_vals_lognorm) >= MIN_CELLS and len(targ_vals_lognorm) >= MIN_CELLS) and \
                (frac_ctrl >= MIN_EXPR_FRAC or frac_targ >= MIN_EXPR_FRAC):
                 log2fc = np.log2((mean_targ + PSEUDO_COUNT) / (mean_ctrl + PSEUDO_COUNT))
             
+            n_ctrl, n_targ = len(ctrl_vals_lognorm), len(targ_vals_lognorm)
+            reason = ""
+            if not n_ctrl or not n_targ:
+                reason = "no_observations_in_one_or_both_groups"
+            elif min(n_ctrl, n_targ) < MIN_CELLS:
+                reason = "below_minimum_count"
+            elif max(frac_ctrl, frac_targ) < MIN_EXPR_FRAC:
+                reason = "below_detection_threshold"
+            audit.append(dict(comparison=f"{targ_group}_vs_{ctrl_group}", cell_type=ct, gene=gene,
+                              n_control=n_ctrl, n_target=n_targ, log2fc=log2fc,
+                              status="not_estimable" if reason else "observed", reason=reason))
             comp_stats.append({
                 'Comparison': f"{targ_group}_vs_{ctrl_group}",
                 'Cell Type': ct,
@@ -164,6 +176,7 @@ for ctrl_group, targ_group in comparisons:
 
 # Concatenate all comparison results and output to CSV
 df_all_stats = pd.concat(all_stats, ignore_index=True)
+pd.DataFrame(audit).to_csv(os.path.join(output_dir, "Expression_Trends_Eligibility.csv"), index=False, na_rep="NA")
 csv_path = os.path.join(output_dir, "Expression_Trends_All_Comparisons.csv")
 df_all_stats.to_csv(csv_path, index=False, encoding='utf-8-sig')
 print(f"\n-> Saved overall Log2FC calculation results to CSV: {csv_path}")
@@ -198,16 +211,21 @@ def draw_and_save_heatmap(df_stats, ctrl, targ, ordered_list):
     # Set background color for missing data (NaN)
     ax.set_facecolor("lightgray") 
 
-    sns.heatmap(plot_data, 
-                cmap="RdBu_r", 
-                vmin=-max_abs, 
-                vmax=max_abs,
-                center=0,
-                square=True,
-                cbar_kws={'label': f'Log2 Fold Change\n({targ} / {ctrl})', 'shrink': 0.5},
-                linewidths=0.5, 
-                linecolor='white',
-                ax=ax)
+    if plot_data.empty:
+        ax.text(0.5, 0.5, "Not estimable: no eligible cell type/gene pairs",
+                ha="center", va="center", transform=ax.transAxes)
+        ax.set_axis_off()
+    else:
+        sns.heatmap(plot_data, 
+                    cmap="RdBu_r", 
+                    vmin=-max_abs, 
+                    vmax=max_abs,
+                    center=0,
+                    square=True,
+                    cbar_kws={'label': f'Log2 Fold Change\n({targ} / {ctrl})', 'shrink': 0.5},
+                    linewidths=0.5, 
+                    linecolor='white',
+                    ax=ax)
 
     plt.title(f"Gene Expression Trends ({targ} vs {ctrl})\n(Colors represent Log2FC)", pad=15)
     plt.ylabel("") 

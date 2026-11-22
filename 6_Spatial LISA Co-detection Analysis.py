@@ -4,7 +4,7 @@
 # Formats: CSV, PDF, PNG
 # ==========================================
 import os
-from spatial_inputs import sample_column
+from spatial_inputs import expression_source, required_genes, require_sections, sample_column
 import scanpy as sc
 import squidpy as sq
 import numpy as np
@@ -49,10 +49,8 @@ N_NEIGHBORS = 6
 # EPSILON: Mathematical constant to prevent zero-division errors during Z-score calculation
 EPSILON = 1e-9
 
-# Filter partner genes to include only those present in the dataset to maintain objectivity
-valid_partner_genes = [g for g in PARTNER_GENES if g in adata.var_names]
-if not valid_partner_genes:
-    raise ValueError("None of the specified partner genes were found in the dataset.")
+require_sections(adata.obs[SAMPLE_COL], samples)
+features = required_genes(expression_source(adata).var_names, [BASE_GENE, *PARTNER_GENES])
 
 # Set output directory for CSV and plot files (Renamed from colocalization to co_detection)
 output_dir = os.path.join(root_dir, "plots", "co_detection").replace("\\", "/")
@@ -110,10 +108,6 @@ print(f"\n--- Starting Spatial Co-detection Analysis for {BASE_GENE} ---")
 results_list = []
 
 for smp in samples:
-    if smp not in adata.obs[SAMPLE_COL].unique(): 
-        print(f"Warning: Sample {smp} not found in dataset. Skipping.")
-        continue
-        
     # Assign biological group based on sample ID (Labels formatted for plotting)
     if "WC" in smp: group = "WT-PBS"
     elif "WP" in smp: group = "WT-Papain"
@@ -123,33 +117,27 @@ for smp in samples:
     adata_smp = adata[adata.obs[SAMPLE_COL] == smp].copy()
     
     # Calculate base gene mask (e.g., Has2)
-    has2_mask = calculate_lisa_mask(adata_smp, BASE_GENE)
+    has2_mask = calculate_lisa_mask(adata_smp, features[BASE_GENE])
     total_has2_hh = has2_mask.sum()
     
-    if total_has2_hh == 0:
-        print(f"Note: No {BASE_GENE} High-High clusters detected in {smp}.")
-        continue
-
-    # Calculate intersection for each partner gene
-    for partner in valid_partner_genes:
-        partner_mask = calculate_lisa_mask(adata_smp, partner)
-        
-        co_localized = (has2_mask & partner_mask).sum()
-        co_loc_ratio = (co_localized / total_has2_hh) * 100
-        
-        results_list.append({
-            "Sample": smp,
-            "Group": group,
-            "Partner": f"${partner}$", # Applied italics to mouse gene symbols
-            "Co_loc_Ratio": co_loc_ratio
-        })
-        print(f"{smp} ({group}): {BASE_GENE} x {partner} overlap = {co_loc_ratio:.1f}%")
+    for partner in PARTNER_GENES:
+        if total_has2_hh:
+            partner_mask = calculate_lisa_mask(adata_smp, features[partner])
+            overlap = int((has2_mask & partner_mask).sum())
+            ratio = overlap / total_has2_hh * 100
+        else:
+            overlap, ratio = 0, np.nan
+        results_list.append(dict(Sample=smp, Group=group, Partner=f"${partner}$",
+                                 Co_loc_Ratio=ratio, n_section=adata_smp.n_obs,
+                                 n_region=int(total_has2_hh), n_overlap=overlap,
+                                 status="observed" if total_has2_hh else "not_estimable",
+                                 reason="" if total_has2_hh else "no_Has2_high_high_observations"))
 
 df_results = pd.DataFrame(results_list)
 
 # Export raw data for descriptive transparency (Satisfies reviewer requests for raw data)
 csv_path = os.path.join(output_dir, f"{BASE_GENE}_Codetection_Stats.csv").replace("\\", "/")
-df_results.to_csv(csv_path, index=False)
+df_results.to_csv(csv_path, index=False, na_rep="NA")
 print(f"\n-> Descriptive statistics saved to: {csv_path}")
 
 # ==========================================
@@ -162,31 +150,21 @@ palette = {"WT-PBS": "#8ca252", "WT-Papain": "#808aab", "$Has2^{+/-}$-Papain": "
 
 # VALIDITY MEASURE: errorbar=None prevents drawing statistical confidence intervals on n=2 data.
 # This proactively prevents reviewers from assuming invalid inferential statistics were applied.
-sns.barplot(
-    data=df_results, 
-    x="Partner", 
-    y="Co_loc_Ratio", 
-    hue="Group", 
-    palette=palette, 
-    errorbar=None,  
-    alpha=0.9,
-    ax=ax
-)
-
-# Overlay individual data points to transparently show variance across anatomical replicates
-sns.stripplot(
-    data=df_results, 
-    x="Partner", 
-    y="Co_loc_Ratio", 
-    hue="Group", 
-    palette=palette, 
-    dodge=True, 
-    edgecolor="black", 
-    linewidth=1.2, 
-    size=6,
-    alpha=0.8,
-    ax=ax
-)
+observed = df_results[df_results["status"].eq("observed")]
+# A group mean requires both sections. A valid section may still contribute a point.
+both_sections = df_results.groupby(["Partner", "Group"])["Co_loc_Ratio"].transform("count").eq(2)
+order = [f"${gene}$" for gene in PARTNER_GENES]
+style = dict(x="Partner", y="Co_loc_Ratio", hue="Group", order=order,
+             hue_order=list(palette), palette=palette, ax=ax)
+if both_sections.any():
+    sns.barplot(data=df_results[both_sections], errorbar=None, alpha=0.9, **style)
+if not observed.empty:
+    sns.stripplot(data=observed, dodge=True, edgecolor="black", linewidth=1.2,
+                  size=6, alpha=0.8, **style)
+if len(observed) < len(df_results):
+    missing = ", ".join(df_results.loc[df_results["status"] != "observed", "Sample"].unique())
+    ax.text(0.01, 0.98, f"Not estimable (empty Has2 region): {missing}",
+            ha="left", va="top", transform=ax.transAxes)
 
 # Clean up duplicated legends generated by combining barplot and stripplot
 handles, labels = ax.get_legend_handles_labels()

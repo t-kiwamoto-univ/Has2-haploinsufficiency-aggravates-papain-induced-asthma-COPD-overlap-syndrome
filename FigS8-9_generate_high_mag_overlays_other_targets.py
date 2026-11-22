@@ -6,36 +6,13 @@
 # ==============================================================================
 
 import os
-from spatial_inputs import sample_column
+from spatial_inputs import (mark_empty_overlay, normalized_overlay_expression,
+                            overlay_regions, sample_column)
 import sys
 import scanpy as sc
 import numpy as np
 import scipy.sparse as sp
 import matplotlib.pyplot as plt
-
-def get_normalized_expr(adata_crop, gene):
-    """
-    Extracts and min-max normalizes gene expression for spatial visualization.
-    Filters out background noise to produce clean signal overlays.
-    """
-    var_names = adata_crop.raw.var_names if adata_crop.raw is not None else adata_crop.var_names
-    matches = [v for v in var_names if v.upper() == gene.upper()]
-    
-    if not matches: 
-        return np.zeros(adata_crop.n_obs)
-        
-    expr = adata_crop.raw[:, matches[0]].X if adata_crop.raw is not None else adata_crop[:, matches[0]].X
-    
-    if sp.issparse(expr): 
-        expr = expr.toarray().flatten()
-    else: 
-        expr = expr.flatten()
-        
-    expr = np.maximum(expr, 0)
-    if expr.max() > 0: 
-        expr = expr / expr.max()
-        
-    return expr
 
 def main():
     # ==========================================
@@ -76,6 +53,9 @@ def main():
     # ==========================================
     # 3. Plotting Configuration & Execution
     # ==========================================
+    selections = overlay_regions(adata, SAMPLE_COL, crop_regions,
+                                 ["Has2", *(t["gene"] for t in additional_targets)],
+                                 os.path.join(out_dir, "Figure_S8_S9_ROI_counts.csv"))
     for target in additional_targets:
         target_gene = target['gene']
         print(f"\n--- Generating High-Magnification Overlays for {target_gene} ---")
@@ -85,20 +65,17 @@ def main():
                      fontsize=24, fontweight='bold', y=1.02)
 
         for i, region in enumerate(crop_regions):
-            smp = region['smp']
-            adata_smp = adata[adata.obs[SAMPLE_COL] == smp].copy()
-            coords = adata_smp.obsm['spatial']
-            
-            # Crop to the specified bounding box
-            mask_box = (coords[:, 0] >= region['x'][0]) & (coords[:, 0] <= region['x'][1]) & \
-                       (coords[:, 1] >= region['y'][0]) & (coords[:, 1] <= region['y'][1])
-            adata_crop = adata_smp[mask_box].copy()
+            indices = selections[i]
+            if not len(indices):
+                mark_empty_overlay(axes[i], region)
+                continue
+            adata_crop = adata[indices].copy()
             crop_coords = adata_crop.obsm['spatial']
             
             # Retrieve normalized gene expressions
-            expr_struct = get_normalized_expr(adata_crop, region['marker'])
-            expr_has2 = get_normalized_expr(adata_crop, 'Has2')
-            expr_target = get_normalized_expr(adata_crop, target_gene)
+            expr_struct = normalized_overlay_expression(adata_crop, region['marker'])
+            expr_has2 = normalized_overlay_expression(adata_crop, 'Has2')
+            expr_target = normalized_overlay_expression(adata_crop, target_gene)
             
             mask_struct = expr_struct > EXPR_THRESHOLD
             mask_has2 = expr_has2 > EXPR_THRESHOLD
