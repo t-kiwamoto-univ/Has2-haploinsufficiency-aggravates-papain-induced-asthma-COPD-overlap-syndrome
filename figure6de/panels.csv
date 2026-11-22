@@ -1,0 +1,15 @@
+panel,tissue,outcome,dataset,display
+Da,Fibroblasts,FEV1/FVC,ebi-a-GCST007431,beta
+Da,Fibroblasts,FEV1,ukb-b-19657,beta
+Da,Fibroblasts,FVC,ebi-a-GCST90025998,beta
+Db,Fibroblasts,Asthma,finn-b-J10_ASTHMA_MAIN,OR
+Db,Fibroblasts,COPD,finn-b-J10_COPD,OR
+Db,Fibroblasts,Bronchiectasis,finn-b-J10_BRONCHIECTASIS,OR
+Dc,Fibroblasts,Idiopathic pulmonary fibrosis,ebi-a-GCST90018120,beta
+E,Skeletal Muscle,Coronary artery disease,ebi-a-GCST90013868,OR
+E,Skeletal Muscle,Heart failure,ebi-a-GCST009541,OR
+E,Skeletal Muscle,Small-vessel ischemic stroke,ebi-a-GCST006909,OR
+E,Skeletal Muscle,Stroke,ebi-a-GCST006906,OR
+E,Skeletal Muscle,Cardioembolic ischemic stroke,ebi-a-GCST006910,OR
+E,Skeletal Muscle,Ischemic stroke,ebi-a-GCST006908,OR
+E,Skeletal Muscle,Large-artery ischemic stroke,ebi-a-GCST006907,OR
