@@ -1,3 +1,4 @@
+[README.md](https://github.com/user-attachments/files/35226398/README.md)
 [gemini-code-1793562671975.md](https://github.com/user-attachments/files/34246817/gemini-code-1793562671975.md)
 # Comprehensive Analytical Pipeline for HAS2-Associated Systemic Phenotypes
 
@@ -60,7 +61,8 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── 8_discover_microenvironment_signals_and_plot_Fig4.py                       # Ligand-Receptor dynamic screening & compact plotting
 ├── FigS8-9_generate_high_mag_overlays_other_targets.py                        # Automated generation of anatomical overlays for S8/S9
 ├── Fig5_S13_HPA.r                                                             # HPA Single-cell transcriptomics dot plots
-├── Fig6ABC_coloc.R                                                            # Bayesian coloc visualization (LocusZoom & Scatter)
+├── Fig6ABC_coloc.r                                                            # Run revised Figure 6A–C
+├── figure6abc/                                                                # Regional inputs and submitted analysis/plot scripts
 ├── Fig6DE_MR.R                                                                # MR Forest plot generator (Log10 scale)
 ├── Table2_MR.R                                                                # Single-instrument MR execution & reporting
 ├── TableS7_MR.R                                                               # Robust PheWAS-MR screening across 23 traits
@@ -79,7 +81,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 | **Figure 4 & Table S3** | Dynamic OmniPath LR Screening & Compact Plotting | `8_discover_microenvironment_signals_and_plot_Fig4.py` | Python |
 | **Figure S8 & S9** | High-Mag Anatomical Merged Overlays (Mmp9 & Clec10a) | `FigS8-9_generate_high_mag_overlays_other_targets.py` | Python |
 | **Figure 5 & S13** | Systemic Cell-Type Specificity (HPA Data) | `Fig5_S13_HPA.r` | R |
-| **Figure 6A–C** | Bayesian Colocalization (HAS2 eQTL & FEV1/FVC GWAS) | `Fig6ABC_coloc.R` | R |
+| **Figure 6A–C and Table S8** | Cultured fibroblast HAS2 expression and FEV1/FVC (GCST007431) | [Instructions](Fig6ABC_coloc.md), `Fig6ABC_coloc.r` | R + Python |
 | **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
 | **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
 | **Table S7** | Systemic PheWAS-MR Matrix and F-statistics | `TableS7_MR.R` | R |
