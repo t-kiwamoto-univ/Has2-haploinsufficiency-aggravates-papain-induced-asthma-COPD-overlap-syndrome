@@ -37,9 +37,9 @@ To ensure rigorous scientific integrity and adhere to the rigorous peer-review s
 * **Pseudoreplication Elimination:** For spatial transcriptomics with limited sample size ($n=2$ anatomical sections per group), inferential P-values are intentionally disabled to avoid statistical pseudoreplication. Candidate screening relies on robust descriptive statistics (`HP_Min > WP_Max`) and explicit replicate overlays.
 * **Microenvironment & Co-detection Terminology:** To maintain objectivity given the 55µm spatial resolution (spot-mixing), the analysis strictly employs "spatial clusters", "microenvironments", and "co-detection" rather than deterministic functional niches or true single-cell co-localization.
 * **Data-Driven Discovery & Transparency:** Candidate ligand-receptor (LR) signals are automatically extracted via a fully unbiased Python pipeline querying the OmniPath database, eliminating manual target selection (cherry-picking) and hardcoding.
-* **Symmetric MR Visualization:** Odds Ratios (OR) in MR forest plots are displayed on a base-10 logarithmic scale (`scale_x_log10()`), ensuring visually symmetric representation of protective and risk-increasing effects around the null line.
+* **MR visualization:** Figure 6D(a) and D(c) show coefficients and 95% confidence intervals on their source scales. Panels D(b) and E show odds ratios on a logarithmic axis.
 * **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) to maintain 100% directional transparency across human traits.
-* **Transparent Single-Instrument MR Logging:** For single-SNP instruments ($nsnp=1$), heterogeneity (`mr_heterogeneity()`) and pleiotropy (`mr_pleiotropy_test()`) evaluations are explicitly executed and logged (as `N/A`) to prove analytical completeness to reviewers.
+* **Single-instrument MR:** Table 2 reports a Wald ratio for each tissue. Each estimate uses one SNP, so between-instrument heterogeneity and MR-Egger diagnostic tests are inapplicable.
 * **STROBE-MR Compliance:** Instrument strength is validated via variance explained and F-statistics ($F > 10$) to safeguard against weak instrument bias.
 
 ---
@@ -63,8 +63,8 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── Fig5_S13_HPA.r                                                             # HPA Single-cell transcriptomics dot plots
 ├── Fig6ABC_coloc.r                                                            # Run revised Figure 6A–C
 ├── figure6abc/                                                                # Regional inputs and submitted analysis/plot scripts
-├── Fig6DE_MR.R                                                                # MR Forest plot generator (Log10 scale)
-├── Table2_MR.R                                                                # Single-instrument MR execution & reporting
+├── figure6de/                                                                 # Reproduce the revised Figure 6D–E forest plots
+├── table2/                                                                    # Recalculate the two FEV1/FVC Wald ratios
 ├── TableS7_MR.R                                                               # Robust PheWAS-MR screening across 23 traits
 ├── Fig7_1_PheWAS_Extraction.R                                                 # OpenGWAS PheWAS extraction (with checkpoints)
 ├── Fig7_2_PheWAS_Alignment_Export.R                                           # Downregulating allele alignment & export
@@ -82,8 +82,8 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 | **Figure S8 & S9** | High-Mag Anatomical Merged Overlays (Mmp9 & Clec10a) | `FigS8-9_generate_high_mag_overlays_other_targets.py` | Python |
 | **Figure 5 & S13** | Systemic Cell-Type Specificity (HPA Data) | `Fig5_S13_HPA.r` | R |
 | **Figure 6A–C and Table S8** | Cultured fibroblast HAS2 expression and FEV1/FVC (GCST007431) | [Instructions](Fig6ABC_coloc.md), `Fig6ABC_coloc.r` | R + Python |
-| **Figure 6D–E** | MR Forest Plots (Respiratory & Cardiovascular Phenotypes) | `Fig6DE_MR.R` | R |
-| **Table 2** | HAS2 -> FEV1/FVC Primary MR Results & Diagnostics | `Table2_MR.R` | R |
+| **Figure 6D–E** | Reproduce the forest plots from the archived MR estimates | [Figure 6D–E instructions](figure6de/README.md) | Python |
+| **Table 2** | Recalculate FEV1/FVC Wald ratios from harmonized SNP coefficients | [Table 2 instructions](table2/README.md) | Base R |
 | **Table S7** | Systemic PheWAS-MR Matrix and F-statistics | `TableS7_MR.R` | R |
 | **Tables S8–S9** | Harmonized PheWAS Summary Tables (rs34048318 & rs10505411) | `Fig7_1_PheWAS_*`, `Fig7_2_PheWAS_*` | R |
 

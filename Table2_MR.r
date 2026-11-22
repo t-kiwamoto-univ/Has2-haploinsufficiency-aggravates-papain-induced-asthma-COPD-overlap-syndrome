@@ -1,3 +1,8 @@
+# Legacy script. For the revised Table 2, follow table2/README.md.
+# https://github.com/t-kiwamoto-univ/HAS2_analysis_2026/blob/main/table2/README.md
+
+message("Legacy script. For the revised Table 2, follow table2/README.md")
+
 # ==============================================================================
 # HAS2 -> FEV1/FVC (ebi-a-GCST007431) MR Analysis and Result Export
 # ==============================================================================

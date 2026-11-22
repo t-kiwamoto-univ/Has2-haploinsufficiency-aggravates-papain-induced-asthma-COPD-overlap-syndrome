@@ -1,3 +1,12 @@
+# Table 2 instructions
+
+[Open the current Table 2 instructions](table2/README.md)
+
+Recalculate the two FEV1/FVC Wald ratios from the included harmonized SNP coefficients using base R.
+
+<details>
+<summary>Archived instructions for Table2_MR.r</summary>
+
 # Mendelian Randomization (MR) Analysis Export Pipeline
 **(HAS2 Expression -> FEV1/FVC)**
 
@@ -36,3 +45,5 @@ To ensure computational reproducibility, the script simultaneously prints to the
 1. **`HAS2_FEV1FVC_MR_Final_Report.log`**: A complete, time-stamped text record of the console output, documenting the exact effect sizes, standard errors, and the attempted heterogeneity/pleiotropy evaluations.
 2. **`HAS2_FEV1FVC_MR_Results.csv`**: The primary summary table containing exposure, outcome, MR method, SNP count, Beta, standard error, P-value, and 95% Confidence Intervals (formatted for direct manuscript inclusion).
 3. **`HAS2_FEV1FVC_SingleSNP_Data.csv`**: Extracted causal estimates for individual SNPs, structured specifically for downstream data visualization (e.g., Forest Plots in GraphPad Prism or ggplot2).
+
+</details>

@@ -1,3 +1,12 @@
+# Figure 6D–E instructions
+
+[Open the current Figure 6D–E instructions](figure6de/README.md)
+
+Build the revised forest plots from the archived MR estimates. The revised IPF panel uses the source GWAS coefficient scale.
+
+<details>
+<summary>Archived instructions for Fig6DE_MR.r</summary>
+
 # Mendelian Randomization Forest Plot Generator
 **(HAS2 Tissue-Specific Causal Estimates)**
 
@@ -40,3 +49,5 @@ All high-resolution outputs are saved directly to the `./data/` directory:
 
 1. **`Figure_7_PanelA_Respiratory_Ordered.pdf`**: Forest plot visualizing the causal impacts of Fibroblast-specific *HAS2* eQTLs on respiratory phenotypes.
 2. **`Figure_7_PanelB_Cardiovascular.pdf`**: Forest plot visualizing the systemic and cardiovascular impacts driven by Skeletal Muscle-specific *HAS2* eQTLs.
+
+</details>

@@ -1,3 +1,8 @@
+# Legacy script. For the revised Figure 6D–E, follow figure6de/README.md.
+# https://github.com/t-kiwamoto-univ/HAS2_analysis_2026/blob/main/figure6de/README.md
+
+message("Legacy script. For the revised Figure 6D–E, follow figure6de/README.md")
+
 # ==============================================================================
 # HAS2 MR Forest Plots (Corrected Statistical Scaling - D1, D2, E Version)
 # Objective: strictly separate continuous traits (Beta) from binary traits (OR)
