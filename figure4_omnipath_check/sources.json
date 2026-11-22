@@ -1,0 +1,37 @@
+{
+  "repository_commit": "4dca5a2a62e85349bdbfdbf8c30f2fed61fe6cbd",
+  "annotated_input_file": "038-1_annotated_final.h5ad",
+  "annotated_input_sha256": "353c86b2308146241506dbbcee03688d44d924e6769f4b8d5cc667257e4455a1",
+  "sources": {
+    "api_20261122": {
+      "url": "https://omnipathdb.org/interactions?datasets=ligrecextra&genesymbols=1&format=json",
+      "retrieved_utc": "2026-11-22T08:34:49+00:00",
+      "sha256": "21e9c1ec9c293e286fd2db71dc348d24e86e4a20c40c3c9d0582720be21f6fec",
+      "source_rows": 6658,
+      "unique_endpoint_symbols": 2130,
+      "measured_candidate_file": "candidates_api_20261122.tsv",
+      "measured_candidates": 72,
+      "measured_list_sha256": "92ee3d7d8c991aaf378a9a09e4d5f29f028f97224757401378deb1174060adb0"
+    },
+    "archive_20260624": {
+      "url": "https://archive.omnipathdb.org/legacy-webservice-20260624T211750Z/omnipath_webservice_interactions.tsv.xz",
+      "retrieval_date": "2026-11-22",
+      "sha256": "613ce05bc395905d0b73174cdc785083052dca4d9b47c3decb997d58e478b7ce",
+      "source_rows": 6689,
+      "unique_endpoint_symbols": 2138,
+      "measured_candidate_file": "candidates_archives_20260624_25.tsv",
+      "measured_candidates": 73,
+      "measured_list_sha256": "2d5fb07ef7718e4a4964d15dc8c40c5eb677698033085098cebb84d5983d8258"
+    },
+    "archive_20260625": {
+      "url": "https://archive.omnipathdb.org/legacy-interactions-collectri2-separate-20260625T011819Z/omnipath_webservice_interactions.tsv.xz",
+      "retrieval_date": "2026-11-22",
+      "sha256": "cbacbd68725e1b99114d3c8dd090a7677e0703d6fb9db6a3315a1fbf2eede332",
+      "source_rows": 6687,
+      "unique_endpoint_symbols": 2138,
+      "measured_candidate_file": "candidates_archives_20260624_25.tsv",
+      "measured_candidates": 73,
+      "measured_list_sha256": "2d5fb07ef7718e4a4964d15dc8c40c5eb677698033085098cebb84d5983d8258"
+    }
+  }
+}

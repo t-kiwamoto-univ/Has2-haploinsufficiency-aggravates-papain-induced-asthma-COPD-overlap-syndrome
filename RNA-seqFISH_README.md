@@ -12,7 +12,7 @@ The [marker dictionary](data/038-1_marker_genes.json) is a byte-for-byte decompr
 
 Starting from the archived expression matrix and coordinates in `038-1_annotated_final.h5ad`, we independently recomputed all 66 marker scores under the settings in script 2. The maximum absolute difference from the stored scores was 6.7 × 10⁻¹⁶. Applying the script's smoothing, lineage selection and T-cell refinement logic to the recomputed scores recovered the stored annotation for all 132,862 observations across six sections (60 observed labels). This comparison starts from the processed expression matrix. It does not test image segmentation, preprocessing of the original six files or execution of the complete original software environment.
 
-The [eight Figure 4 region counts](figure4_reference/section_counts.csv) are all positive. For the 20 rows of Table S6, all 140 printed expression and fold-change values agreed at display precision. The full historical candidate list has not been recovered. Ranking all 150 measured genes produced a different top ten for each panel. The full ranking command below requires an independently documented candidate universe.
+The [eight Figure 4 region counts](figure4_reference/section_counts.csv) are all positive. For the 20 rows of Table S6, all 140 printed expression and fold-change values agreed at display precision. The original run's candidate file was not recovered. We repeated the published OmniPath query on 22 November 2026 and intersected both interaction endpoints with the measured panel (72 genes). Independently filtered June 2026 OmniPath archives yielded 73 measured genes. In each reconstruction, the ordered top 10 in both regions and all 140 reported values matched Table S6 at display precision. The exact candidate membership in the original run remains unknown. Ranking all 150 measured genes changed both lists. The [dated candidate files and verification results](figure4_omnipath_check/README.md) document the reconstructions.
 
 | Verification file | Contents |
 | --- | --- |
@@ -31,7 +31,7 @@ Run the commands from the repository root in your spatial analysis Python enviro
 | Preprocessing | Six original files named `038-1_1_rna_cnt_ith_dl10.h5ad` through `038-1_6_rna_cnt_ith_dl10.h5ad` in the recorded section order. Each needs centroid coordinates or an existing spatial embedding. |
 | Rebuilding the annotations | `processed_adata_final.h5ad` and the **original** `038-1_marker_genes.json` mapping each annotation label to its marker list. Preserve spelling, capitalization and the original version. |
 | Counting Figure 4 regions | The original `038-1_annotated_final.h5ad`, including section and annotation labels, Has2 expression and spatial coordinates or a neighborhood graph. |
-| Ranking Figure 4 candidates | The same annotated file and the full **archived** screening universe. Supply `figure4_candidates.tsv` (header `gene`, one symbol per line), or the archived OmniPath interaction-response JSON. File paths can also be passed explicitly. |
+| Ranking Figure 4 candidates | The same annotated file and a documented candidate universe. Dated reconstructions are supplied in `figure4_omnipath_check/`. For a historical replay, use the original full screening universe if recovered. Supply `figure4_candidates.tsv` (header `gene`, one symbol per line), or the archived OmniPath interaction-response JSON. File paths can also be passed explicitly. |
 
 The annotation writer uses `sample_name` and `cell_type_individual`. Downstream spatial scripts also accept the historical names `sample` and `cell_type`. Where an analysis needs a label, conflicting aliases cause an error. Numeric `sample_id` values are not section names. The heatmap and composition scripts read their annotated input from `data/` and keep their existing plot destinations.
 
@@ -67,7 +67,14 @@ python 8_discover_microenvironment_signals_and_plot_Fig4.py --counts-only
 
 Open `data/Figure4_counts/section_counts.csv`. The eight rows cover the four sections (WP left/right and HP left/right) and two annotations. Counts are numbers of observations: total in the section, Has2 High–High, target annotation, and their intersection. Check the labels against the original annotation record if `n_annotation` is zero for all four sections. An absent expected section raises an error. An existing section with an empty intersection is recorded with count zero and status `empty_region`.
 
-With the archived candidate list in place, run:
+To repeat the verified November reanalysis with the supplied candidate file, run from the repository root with the annotated H5AD in `data/`:
+
+```bash
+python 8_discover_microenvironment_signals_and_plot_Fig4.py --candidates figure4_omnipath_check/candidates_api_20261122.tsv --output-dir data/Figure4_api_20261122
+python compare_figure4_s6.py --results data/Figure4_api_20261122
+```
+
+The [reanalysis instructions](figure4_omnipath_check/README.md) give the corresponding archive command. If the original run's candidate list is later recovered, place that list in `data/figure4_candidates.tsv` and run:
 
 ```bash
 python 8_discover_microenvironment_signals_and_plot_Fig4.py
