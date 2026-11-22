@@ -1,9 +1,9 @@
 # ==============================================================================
-# Script: generate_supp_fig_S9_high_mag_overlays.py
+# Script: FigS7_generate_high_mag_overlays.py
 # Objective: Generate high-magnification spatial merged overlays for specific 
 #            anatomical niches (Peribronchial and Alveolar) to visualize 
 #            co-localization of Has2 and S100a9 with anatomical markers.
-# Output: Supplementary Figure (PDF/PNG format) for Frontiers in Immunology.
+# Output: Supplementary Figure S7 (PNG and PDF).
 # ==============================================================================
 
 import os
@@ -146,8 +146,8 @@ def main():
     # ==========================================
     # 4. Save Outputs
     # ==========================================
-    png_out = os.path.join(out_dir, "Supplementary_Figure_S9_HighMag_Overlays.png")
-    pdf_out = os.path.join(out_dir, "Supplementary_Figure_S9_HighMag_Overlays.pdf")
+    png_out = os.path.join(out_dir, "Supplementary_Figure_S7_HighMag_Overlays.png")
+    pdf_out = os.path.join(out_dir, "Supplementary_Figure_S7_HighMag_Overlays.pdf")
     
     plt.savefig(png_out, dpi=300, bbox_inches="tight", facecolor='white')
     plt.savefig(pdf_out, format='pdf', bbox_inches="tight")

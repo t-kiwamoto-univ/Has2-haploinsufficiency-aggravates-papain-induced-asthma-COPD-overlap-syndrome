@@ -1,10 +1,7 @@
 # ==========================================
 # Spatial Codetection Proof for Target Genes
-# Objective: Visually demonstrate the spatial overlap between 
-# Has2 LISA clusters and Top Candidate Genes across ALL 6 replicates.
-# Enforce strict anatomical sorting (WT-PBS -> WT-Papain -> Has2+/-)
-# to ensure 100% data transparency and 
-# rule out pseudoreplication or cherry-picking.
+# Map spatial RNA co-detection across the left and right lung sections from each mouse.
+# Sections are ordered by group: WT-PBS, WT-papain and Has2+/−-papain (one mouse per group).
 # ==========================================
 import os
 from spatial_inputs import sample_column
@@ -136,8 +133,10 @@ n_features = len(features_to_plot)
 
 # Build canvas (Rows: 6 Samples, Columns: Genes/Cluster)
 fig, axes = plt.subplots(n_samples, n_features, figsize=(4 * n_features, 4 * n_samples))
-# Applied Italics and removed 'Colocalization' and 'Profibrotic Hub'
-fig.suptitle(f'Spatial Co-detection within the ${LISA_GENE}$-associated Microenvironment Across All Replicates (n=6)', 
+section_label = "Six lung sections from three mice (one mouse per group, left and right lungs)"
+if n_samples != len(TARGET_ORDER):
+    section_label = f"{n_samples} of the six planned lung sections shown"
+fig.suptitle(f"Spatial RNA co-detection within the ${LISA_GENE}$-associated microenvironment\n{section_label}",
              fontsize=22, fontweight='bold', y=1.01)
 
 for i, smp in enumerate(valid_samples):

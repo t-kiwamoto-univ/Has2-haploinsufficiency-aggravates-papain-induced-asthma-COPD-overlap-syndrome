@@ -1,7 +1,7 @@
 # ==========================================
 # High-Throughput Cell Type Composition Analysis
-# Objective: Generate publication-ready stacked bar plots for ALL 6 samples (n=2 per group: WC, WP, HP)
-# Strategy: Avoid pseudoreplication, demonstrate within-group replicate consistency, ensure 100% transparency.
+# Plot the cell type composition of each lung section separately.
+# WC, WP and HP each contributed left and right lung sections from one mouse.
 # ==========================================
 import os
 from spatial_inputs import sample_column, cell_column
@@ -51,7 +51,7 @@ print(f"Sample Ordering ({len(ordered_samples)} samples): {ordered_samples}")
 # ==========================================
 # 4. Calculate crosstab (Proportion %)
 # ==========================================
-# Calculate cell proportions (%) for each sample (n=1) to avoid pseudoreplication
+# Calculate the cell proportions (%) within each lung section.
 ct_counts = pd.crosstab(adata.obs[SAMPLE_COL], adata.obs[CELLTYPE_COL])
 ct_prop = ct_counts.div(ct_counts.sum(axis=1), axis=0) * 100
 
@@ -139,7 +139,8 @@ for smp in ordered_samples:
 ax.set_xticks(range(len(ordered_samples)))
 ax.set_xticklabels(clean_labels, rotation=45, ha='right', fontsize=11, fontweight='bold')
 
-ax.set_title("Overall Spatial Cell Type Composition Across All Anatomical Replicates (n=6)", 
+ax.set_title(f"Spatial cell type composition ({len(ordered_samples)} lung sections shown)\n"
+             "The study included three mice, one per group, with left and right lung sections",
              fontsize=15, fontweight='bold', pad=15)
 
 # Remove grid and unnecessary borders
@@ -164,8 +165,8 @@ ax.legend(
 plt.tight_layout()
 
 # Save images (PNG & PDF)
-png_out = os.path.join(out_dir, "FigS4_CellType_Composition_All6Samples.png")
-pdf_out = os.path.join(out_dir, "FigS4_CellType_Composition_All6Samples.pdf")
+png_out = os.path.join(out_dir, "FigS6_CellType_Composition_All6Samples.png")
+pdf_out = os.path.join(out_dir, "FigS6_CellType_Composition_All6Samples.pdf")
 
 plt.savefig(png_out, dpi=300, bbox_inches='tight', facecolor='white')
 plt.savefig(pdf_out, format='pdf', bbox_inches='tight')
