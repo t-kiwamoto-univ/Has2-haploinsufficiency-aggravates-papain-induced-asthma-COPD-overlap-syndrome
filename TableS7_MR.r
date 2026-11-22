@@ -3,9 +3,10 @@
 # ==============================================================================
 
 # 1. Environment Setup & Authentication
-# [SECURITY] Replace the placeholder below with your actual OpenGWAS JWT token before running.
-# Never commit your personal API token to a public repository.
-Sys.setenv(OPENGWAS_JWT = "[YOUR_API_TOKEN_HERE]")
+# OpenGWAS reads the token from the caller's environment.
+if (trimws(Sys.getenv("OPENGWAS_JWT")) %in% c("", "[YOUR_API_TOKEN_HERE]")) {
+  stop("Set OPENGWAS_JWT in your local environment before running the 23-outcome analysis.", call. = FALSE)
+}
 
 library(dplyr)
 library(tidyr)
@@ -24,7 +25,7 @@ res_csv    <- paste0(dir_path, "HAS2_All_Outcomes_with_F_stat.csv")
 
 # Clean list of 23 target outcomes corresponding to validated IEU OpenGWAS IDs
 outcome_ids <- c(
-  "ukb-b-19657",                 # FEV1/FVC ratio
+  "ukb-b-19657",                 # Forced expiratory volume in 1 second (FEV1)
   "ebi-a-GCST90018120",          # IPF
   "finn-b-J10_ASTHMA_MAIN",      # Asthma
   "finn-b-J10_BRONCHIECTASIS",   # Bronchiectasis
@@ -57,6 +58,7 @@ raw_data <- read_csv(input_file, show_col_types = FALSE)
 processed_data <- raw_data %>%
   separate(`Variant Id`, into = c("chr", "pos", "ref", "alt", "build"), sep = "_", remove = FALSE) %>%
   mutate(
+    `SNP Id` = tolower(gsub("[[:space:]]", "", `SNP Id`)),
     initial_effect_allele = alt,
     initial_other_allele = ref,
     is_significant = `P-Value` < 5e-8
@@ -97,12 +99,16 @@ exposure_dat <- format_data(
   phenotype_col = "Tissue"
 )
 
-f_stats_lookup <- processed_data %>% 
-  select(SNP = `SNP Id`, Tissue, R2, F_statistic)
+# Collapse exact repeats only. Conflicting values must not duplicate an MR estimate.
+f_stats_lookup <- processed_data %>%
+  transmute(exposure = Tissue, SNP = `SNP Id`, R2, F_statistic) %>%
+  distinct()
+if (anyDuplicated(f_stats_lookup[c("exposure", "SNP")]) > 0L) {
+  stop("Conflicting instrument strengths for the same tissue and SNP.", call. = FALSE)
+}
 
-# Perform linkage disequilibrium (LD) clumping
-exposure_clumped <- clump_data(exposure_dat, clump_r2 = 0.01, clump_kb = 10000) %>%
-  left_join(f_stats_lookup, by = c("SNP", "exposure" = "Tissue"))
+# Perform linkage disequilibrium (LD) clumping.
+exposure_clumped <- clump_data(exposure_dat, clump_r2 = 0.01, clump_kb = 10000)
 
 # ------------------------------------------------------------------------------
 # STEP 2: Robust Outcome Data Extraction (API Rate-Limit Protection)
@@ -146,16 +152,38 @@ outcome_dat_combined <- bind_rows(outcome_data_list)
 cat("\n[STEP 3] Harmonizing exposure and outcome datasets (action = 2)...\n")
 harmonized_dat <- harmonise_data(exposure_dat = exposure_clumped, outcome_dat = outcome_dat_combined, action = 2)
 final_dat <- harmonized_dat %>% filter(mr_keep == TRUE)
+if (nrow(final_dat) == 0L) stop("No instruments remained after harmonisation.", call. = FALSE)
+if (anyDuplicated(final_dat[c("id.exposure", "id.outcome", "SNP")]) > 0L) {
+  stop("Duplicate harmonised SNP for an exposure and outcome.", call. = FALSE)
+}
 
 cat("[STEP 4] Executing Mendelian Randomization analyses...\n")
 mr_results <- mr(final_dat)
 res_single <- generate_odds_ratios(mr_results)
 
-# Integrate F-statistics into the final analytical results
+# Identify the actual instrument after outcome-specific harmonisation.
+# SNP-specific strength is defined here only for single-instrument estimates.
+single_instruments <- final_dat %>%
+  select(id.exposure, id.outcome, exposure, SNP) %>%
+  group_by(id.exposure, id.outcome) %>%
+  filter(n() == 1L) %>%
+  ungroup() %>%
+  mutate(nsnp = 1L)
+
 final_summary <- res_single %>%
-  left_join(select(exposure_clumped, exposure, R2, F_statistic), by = "exposure") %>%
-  select(exposure, outcome, method, nsnp, b, se, pval, or, or_lci95, or_uci95, R2, F_statistic) %>%
+  left_join(single_instruments, by = c("id.exposure", "id.outcome", "exposure", "nsnp")) %>%
+  left_join(f_stats_lookup, by = c("exposure", "SNP"), na_matches = "never") %>%
+  select(exposure, outcome, method, nsnp, b, se, pval, or, or_lci95, or_uci95, R2, F_statistic,
+         id.exposure, id.outcome, SNP) %>%
   arrange(outcome, exposure)
+if (nrow(final_summary) != nrow(mr_results)) {
+  stop("Instrument-strength join changed the number of MR estimates.", call. = FALSE)
+}
+unresolved <- with(final_summary, nsnp == 1L &
+                     (is.na(SNP) | !nzchar(SNP) | !is.finite(R2) | !is.finite(F_statistic)))
+if (any(unresolved)) {
+  stop("A single-SNP estimate has no unique harmonised SNP or finite instrument strength.", call. = FALSE)
+}
 
 # Print and export final results
 print(as.data.frame(final_summary))

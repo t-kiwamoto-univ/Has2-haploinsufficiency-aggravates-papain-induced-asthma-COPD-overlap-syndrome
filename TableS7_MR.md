@@ -1,42 +1,23 @@
-# Robust Mendelian Randomization (MR) Pipeline 
-**(HAS2 eQTL to Systemic Phenomes)**
+# HAS2 Mendelian randomization across 23 outcomes
 
-This repository contains the advanced R script used to execute a Phenome-Wide Mendelian Randomization (PheWAS-MR) screening, evaluating the causal associations of tissue-specific *HAS2* expressions across 23 distinct human systemic outcomes. 
+`TableS7_MR.r` is the historical filename for the 23-outcome component of supplementary Table S9 in the revised manuscript. Table S7 in the revised manuscript contains HPA cell-type expression data.
 
-## Biological & Statistical Rationale
+## Inputs and execution
 
-This pipeline strictly complies with the STROBE-MR guidelines expected by rigorous peer-reviewed journals such as *Frontiers in Immunology*. 
+Run from the repository root with R, TwoSampleMR, dplyr, tidyr and readr. Supply the original GTEx Portal exposure export at `data/HAS2_eQTL_GTEx_Portal.csv`. Its required columns are `Variant Id`, `SNP Id`, `Tissue`, `NES` and `P-Value`.
 
-1. **Instrument Strength Validation:** The script automatically calculates both the variance explained ($R^{2}$) and the F-statistic for every genetic instrument. These metrics are deeply integrated into the final output table, providing transparent, objective proof against Weak Instrument Bias ($F > 10$).
-2. **Robust Data Acquisition:** To process numerous outcomes consecutively against the MRC IEU OpenGWAS infrastructure, the script incorporates an automated `tryCatch` loop coupled with regulated system timeouts (`Sys.sleep()`). This completely prevents the pipeline from crashing due to transient network failures or automated API rate-limiting (HTTP 429 Bans), ensuring seamless cross-platform reproducibility.
+Set the environment variable `OPENGWAS_JWT` locally before running. For example, set it in your user-level R environment file, restart R, and check availability using `nzchar(Sys.getenv("OPENGWAS_JWT"))`. This check prints only TRUE or FALSE. The script reads the environment at startup and stops if the token is missing or a placeholder.
 
-## Prerequisites
-
-R environment with the following packages installed:
-```R
-install.packages(c("dplyr", "tidyr", "readr"))
-# Please ensure the 'TwoSampleMR' package is properly installed via remotes/devtools.
+```sh
+Rscript TableS7_MR.r
 ```
 
-## Security Warning (API Token)
+The 23 queried GWAS IDs are listed in the script. `ukb-b-19657` is FEV1. The separate FEV1/FVC analysis uses `ebi-a-GCST007431`. See the [Table 2 instructions](table2/README.md), [Figure 6D–E instructions](figure6de/README.md) and [23-outcome script](TableS7_MR.r).
 
-For the script to access specific restricted datasets via the OpenGWAS API, you must provide your personal JSON Web Token (JWT).
-**Crucial:** Open the script and replace `[YOUR_API_TOKEN_HERE]` with your actual token. **Never commit your active JWT to a public repository (e.g., GitHub).**
+## Instrument strength and output
 
-## Directory Structure
+The screen applies linkage disequilibrium clumping and harmonises the retained variants with each outcome. For each single-SNP MR estimate, the script identifies the retained SNP by exposure and outcome ID and retrieves its R² and F statistic by tissue and SNP. Exact duplicate strength records are collapsed. Conflicting strengths, unresolved single-SNP mappings and joins that change the number of estimates stop the export. Multi-SNP estimates retain their MR results and have missing values for the individual SNP, R² and F columns.
 
-The script employs universal relative pathing for straightforward execution across any operating system (Windows/macOS/Linux). Ensure the target exposure dataset exists in the designated path:
+The new run writes `data/HAS2_All_Outcomes_with_F_stat.csv`. It preserves the original MR columns and adds `id.exposure`, `id.outcome` and `SNP` for traceability. The `b` and `se` columns use the source GWAS scale. The `or*` columns are exponentiated values and represent odds ratios only for source coefficients on the log-odds scale. The outcome loop can skip unavailable results or failed requests. Check the returned outcome IDs against the 23 requested IDs before comparing a run with the submission.
 
-```text
-.
-├── script_name.R
-└── data/
-    ├── HAS2_eQTL_GTEx_Portal.csv
-    └── (Outputs will be automatically generated here)
-```
-
-## Outputs
-
-All processed summaries are saved to the `./data/` directory:
-
-*   **`HAS2_All_Outcomes_with_F_stat.csv`**: The comprehensive analytical output matrix. It contains harmonized causal estimates (Beta, standard error, P-value), calculated Odds Ratios (OR) with 95% Confidence Intervals, and critically, the $R^{2}$ and F-statistics to transparently confirm the validity of the *HAS2* eQTL instruments for each specific tissue/phenotype pairing.
+The [archived MR results](figure6de/HAS2_All_Outcomes_with_F_stat_final.csv) give the published analysis output across the full set of outcomes. The archived entries for these 23 IDs have one Wald-ratio estimate for each of two tissues per ID. The archived results do not record the retained SNP on each row.
