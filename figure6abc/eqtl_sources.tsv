@@ -1,0 +1,4 @@
+analysis	source	release	rsid	GRCh38_ALT	P	coefficient	source_record
+MR instrument selection	GTEx Portal significant single-tissue cis-eQTLs	v10	rs34048318	A	8.716956761004064e-10	-0.11928807199001312	https://gtexportal.org/api/v2/association/singleTissueEqtl?datasetId=gtex_v10&gencodeId=ENSG00000170961.7&tissueSiteDetailId=Cells_Cultured_fibroblasts&variantId=chr8_122435647_C_A_b38
+MR instrument selection	GTEx Portal significant single-tissue cis-eQTLs	v10	rs10505411	A	1.8472478228033652e-09	0.22270548343658447	https://gtexportal.org/api/v2/association/singleTissueEqtl?datasetId=gtex_v10&gencodeId=ENSG00000170961.7&tissueSiteDetailId=Muscle_Skeletal&variantId=chr8_121696272_G_A_b38
+regional colocalization	EMBL-EBI eQTL Catalogue, imported GTEx gene-expression statistics	v8	rs34048318	A	1.35686e-07	-0.120629	https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/imported/GTEx_V8/ge/Cells_Cultured_fibroblasts.tsv.gz
