@@ -1,0 +1,24 @@
+====================================================
+ MR DATA HARMONIZATION PIPELINE LOG REPORT
+====================================================
+
+[2026-07-03 10:21:32.504633] START: MR Pipeline Initialization.
+[2026-07-03 10:21:32.509788] STEP 2: Loading Exposure data from: HAS2_eQTL_GTEx Portal.csv
+[2026-07-03 10:21:32.523501] Initial SNP count in raw GTEx file: 324
+[2026-07-03 10:21:32.526204] Processing alleles and standardizing effect directions (Target: HAS2 expression decrease)...
+[2026-07-03 10:21:32.535242] SNPs meeting Genome-wide significance (P < 5e-8): 61
+[2026-07-03 10:21:32.54193] F-statistics calculated. Mean F: 33.67 | Min F: 29.88 | Max F: 37.6
+[2026-07-03 10:21:32.544626] Number of weak instruments flagged (F < 10): 0
+[2026-07-03 10:21:32.549832] STEP 3: Performing LD Clumping (r2 = 0.01, kb = 10000) via OpenGWAS server...
+[2026-07-03 10:21:42.831422] SNPs remaining after LD Clumping (Independent IVS): 2
+[2026-07-03 10:21:42.834698] STEP 4: Extracting Outcome data for ID: ebi-a-GCST007431 (FEV1/FVC ratio)
+[2026-07-03 10:21:50.245658] SNPs successfully retrieved from Outcome dataset: 2
+[2026-07-03 10:21:50.248328] STEP 5: Harmonizing Exposure and Outcome datasets...
+[2026-07-03 10:21:50.270894] Final number of harmonized SNPs available for MR analysis: 2
+[2026-07-03 10:21:50.274336] FINAL IV CHARACTERISTICS:
+[2026-07-03 10:21:50.275701] -> Mean F-statistic of final IVs: 36.89
+[2026-07-03 10:21:50.277081] -> Minimum F-statistic of final IVs: 36.18
+[2026-07-03 10:21:50.278274] STEP 6: Saving harmonized data to: HAS2_FEV1FVC_harmonized.csv
+[2026-07-03 10:21:50.285273] SUCCESS: Pipeline completed flawlessly. Ready for MR testing (`mr(dat)`)!
+
+====================================================
