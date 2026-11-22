@@ -1,0 +1,96 @@
+# RNA-seqFISH spatial analysis
+
+## Study design and ranking
+
+The Figure 4 comparison includes one papain-treated mouse per genotype. The left and right lung sections come from the same mouse. Section means and their two-section average describe regional RNA co-detection. They do not establish a genotype effect or protein localization.
+
+Candidates with mean HP expression above 0.05 are eligible. Genes for which **both HP sections exceed both WP sections** (`min(HP) > max(WP)`) rank first. Within each consistency category, genes rank by descending log2 fold change, with a pseudocount of 0.001. Up to 10 genes are reported per annotation. A gene can appear among the top 10 without meeting the consistency criterion. In the submitted Table S6 fibroblast panel, *Vwf* ranks tenth (WP left/right, 0.107/0.096; HP left/right, 0.092/0.220). Classification uses full-precision values.
+
+## Archived inputs and verification
+
+The [marker dictionary](data/038-1_marker_genes.json) is a byte-for-byte decompression of the GEO GSE343246 supplementary file `GSE343246_038-1_marker_genes.json.gz`. The 66 marker sets contain 146 distinct genes, all measured in the archived 150-feature expression matrix. The RNA-seqFISH measurement panel, the annotation dictionary, and the candidate universe used to rank Figure 4 genes have different roles.
+
+Starting from the archived expression matrix and coordinates in `038-1_annotated_final.h5ad`, we independently recomputed all 66 marker scores under the settings in script 2. The maximum absolute difference from the stored scores was 6.7 × 10⁻¹⁶. Applying the script's smoothing, lineage selection and T-cell refinement logic to the recomputed scores recovered the stored annotation for all 132,862 observations across six sections (60 observed labels). This comparison starts from the processed expression matrix. It does not test image segmentation, preprocessing of the original six files or execution of the complete original software environment.
+
+The [eight Figure 4 region counts](figure4_reference/section_counts.csv) are all positive. For the 20 rows of Table S6, all 140 printed expression and fold-change values agreed at display precision. The full historical candidate list has not been recovered. Ranking all 150 measured genes produced a different top ten for each panel. The full ranking command below requires an independently documented candidate universe.
+
+| Verification file | Contents |
+| --- | --- |
+| [Marker scores](figure4_reference/marker_score_check.csv) | Gene sets, numbers of matching observations at absolute tolerance 10⁻¹⁰, and maximum absolute differences |
+| [Target annotations](figure4_reference/annotation_label_check.csv) | Archived, recomputed and overlapping labels for the two Figure 4 cell types in each section and within the Has2 High–High regions |
+| [Table S6 values](figure4_reference/table_s6_value_check.csv) | Submitted and independently recomputed values |
+
+SHA-256 of the uncompressed marker JSON: `a8d40c13e258913265d5ad439e1bdd9fa266192577de2bbd9f08a7abc54459f1`. SHA-256 of the annotated H5AD: `353c86b2308146241506dbbcee03688d44d924e6769f4b8d5cc667257e4455a1`.
+
+## Inputs
+
+Run the commands from the repository root in your spatial analysis Python environment (AnnData, Scanpy, Squidpy, HarmonyPy, SciPy, NumPy, pandas, scikit-learn, matplotlib and seaborn; the preprocessing clustering step also uses the Scanpy Leiden backend). Place the relevant files in `data/`.
+
+| Starting point | Inputs |
+| --- | --- |
+| Preprocessing | Six original files named `038-1_1_rna_cnt_ith_dl10.h5ad` through `038-1_6_rna_cnt_ith_dl10.h5ad` in the recorded section order. Each needs centroid coordinates or an existing spatial embedding. |
+| Rebuilding the annotations | `processed_adata_final.h5ad` and the **original** `038-1_marker_genes.json` mapping each annotation label to its marker list. Preserve spelling, capitalization and the original version. |
+| Counting Figure 4 regions | The original `038-1_annotated_final.h5ad`, including section and annotation labels, Has2 expression and spatial coordinates or a neighborhood graph. |
+| Ranking Figure 4 candidates | The same annotated file and the full **archived** screening universe. Supply `figure4_candidates.tsv` (header `gene`, one symbol per line), or the archived OmniPath interaction-response JSON. File paths can also be passed explicitly. |
+
+The annotation writer uses `sample_name` and `cell_type_individual`. Downstream spatial scripts also accept the historical names `sample` and `cell_type`. Where an analysis needs a label, conflicting aliases cause an error. Numeric `sample_id` values are not section names. The heatmap and composition scripts read their annotated input from `data/` and keep their existing plot destinations.
+
+To document the candidate universe, record its source or original filename, query/dataset and retrieval date or release (where known), the identifier convention, whether the list is before or after intersection with the measured features, and the file checksum. The legacy query used OmniPath `interactions`, dataset `ligrecextra`, with gene symbols from both interaction endpoints converted to the capitalization used by the legacy mouse-feature matching code. Record the actual execution branch from the original run. If full-panel fallback was used, label it as screening all measured genes and evaluate the archived OmniPath-only analysis separately if available. A later download is a new analysis. Table S6 records selected results only and cannot establish the original candidate universe.
+
+If the actual screening notebook still contains the saved `target_lr_in_data` used for the reported run, export that object from the original session or saved checkpoint. Use the archived object before re-executing any download or selection cell:
+
+```python
+from pathlib import Path
+import pandas as pd
+
+destination = Path("data/figure4_candidates.tsv")
+destination.parent.mkdir(exist_ok=True)
+pd.DataFrame({"gene": list(target_lr_in_data)}).to_csv(destination, sep="\t", index=False)
+```
+
+Identify this export as the **measured intersection** from that run. A log that gives only a gene count cannot recover the identities. Publish the recovered input or its stable archive location, the input provenance and the eight region counts alongside the workflow.
+
+## Commands
+
+To rebuild annotations when the original markers and six inputs are available:
+
+```bash
+python 1_analyze_rnaseqfish_spatial.py
+python 2_annotate_rnaseqfish_spatial.py
+```
+
+To inspect section counts from the archived annotated file:
+
+```bash
+python 8_discover_microenvironment_signals_and_plot_Fig4.py --counts-only
+```
+
+Open `data/Figure4_counts/section_counts.csv`. The eight rows cover the four sections (WP left/right and HP left/right) and two annotations. Counts are numbers of observations: total in the section, Has2 High–High, target annotation, and their intersection. Check the labels against the original annotation record if `n_annotation` is zero for all four sections. An absent expected section raises an error. An existing section with an empty intersection is recorded with count zero and status `empty_region`.
+
+With the archived candidate list in place, run:
+
+```bash
+python 8_discover_microenvironment_signals_and_plot_Fig4.py
+python compare_figure4_s6.py
+```
+
+If the historical OmniPath response was archived as JSON, use the full analysis command below instead of the first command above:
+
+```bash
+python 8_discover_microenvironment_signals_and_plot_Fig4.py --candidates data/archived_omnipath.json
+```
+
+The full-run directory is `data/Figure4_reanalysis/`. For a second run, add e.g. `--output-dir data/Figure4_run2` and use `--results data/Figure4_run2` with the comparison script. New results require a new or empty output directory.
+
+## Reading the outputs
+
+- `run_inputs.json` records the matrix slot, metadata columns and input filenames. For a full run it also records the candidate-file SHA-256 and the numbers of supplied and matched genes.
+- `section_counts.csv` gives the denominators for every region. For each section the code intersects the annotation with observations positive for Has2 whose expression and row-normalized spatial lag both exceed their section means. It uses an available spatial graph restricted to that section, or builds a six-nearest-neighbor graph on section coordinates.
+- `candidate_coverage.csv` records the supplied candidate universe and matching measured features. The code reads expression from `adata.raw.X` where available (the preprocessing script stores log-normalized expression there), otherwise from `adata.X`. Check the expression scale in the archived object.
+- `All_candidates_*.csv` contains the four section means and the derived statistics for every measured candidate. An empty region produces `NA` for its section expression, the affected group mean, fold change and consistency. A measured zero in a nonempty region remains zero.
+- `Top10_LR_Signals_*.csv` contains candidates eligible for a four-section comparison. If any of the four regions for an annotation is empty, its ranking file has a header only. The other annotation can still be evaluated. `Figure4_section_audit.png/.pdf` visualizes this reanalysis with the left/right sections shown separately.
+- `compare_figure4_s6.py` checks both ordered gene lists and every printed value in the submitted supplement v4 (four sections, two means and log2 fold change). It uses `figure4_reference/table_s6_reported.csv` only after ranking. A match is limited to display precision. Resolve any difference against the original records before describing the result as reproduced.
+
+## Other spatial scripts
+
+Scripts 3 and 5 summarize cellular composition and expression. Scripts 4 and 6 examine spatial RNA co-detection, script 7 describes the composition of selected regions, and the FigS7 and FigS8–9 scripts draw local overlays. All take the annotated H5AD as input.

@@ -1,0 +1,67 @@
+annotation_set,n_markers,markers,score_observations,n_matching_at_1e_10,max_abs_error
+Aveolar type 1 cell,1,Rtkn2,132862,132862,2.220446049250313e-16
+Alveolar type 2 cell,1,Abca3,132862,132862,2.220446049250313e-16
+AT1/AT2,1,Sema3b,132862,132862,2.220446049250313e-16
+Basal cell,1,Krt5,132862,132862,2.220446049250313e-16
+ciliated cell,3,Cyp2s1 | Foxj1 | Sec14l3,132862,132862,3.3306690738754696e-16
+Deuterosomal cell,1,Foxn4,132862,132862,2.220446049250313e-16
+Mesothelial cell,3,Lrrn4 | Upk3b | Wt1,132862,132862,4.440892098500626e-16
+pulmonary alveolar epithelial cell,2,Akap5 | Cldn18,132862,132862,2.220446049250313e-16
+pulmonary alveolar type 1 cell,3,Ager | Krt7 | Lmo7,132862,132862,1.1102230246251565e-16
+pulmonary alveolar type 2 cell,2,Sftpa1 | Sftpd,132862,132862,2.220446049250313e-16
+Pulmonary neuroendocrine cell,1,Ascl1,132862,132862,2.220446049250313e-16
+secretory cell,3,Cyp2f2 | Scgb1a1 | Selenbp1,132862,132862,6.661338147750939e-16
+Sox9+/Id2+ Epithelial Cell,1,Sox9,132862,132862,5.551115123125783e-17
+aveolar capillary type 1,3,Cd93 | Cdh5 | Ptprb,132862,132862,4.440892098500626e-16
+alveolar capillary type 2,2,Ednrb | Emp2,132862,132862,2.220446049250313e-16
+arterial endothelial,2,Dkk2 | Gja5,132862,132862,4.440892098500626e-16
+capillary 1,1,Aplnr,132862,132862,2.220446049250313e-16
+capillary 2,1,Apln,132862,132862,4.440892098500626e-16
+endothelial cell of artery,3,Adgrg6 | Efnb2 | Tm4sf1,132862,132862,3.3306690738754696e-16
+endothelial cell of respiratory system lymphatic vessel,3,Mmrn1 | Prox1 | Reln,132862,132862,3.3306690738754696e-16
+endothelial progenitor cell,3,Dll4 | Kit | Mki67,132862,132862,3.3306690738754696e-16
+vein endothelial,3,Prss23 | Slc6a2 | Vwf,132862,132862,4.440892098500626e-16
+adventitial fibroblast,2,Clec3b | Dcn,132862,132862,1.1102230246251565e-16
+Airway smooth muscle cell,1,Des,132862,132862,4.440892098500626e-16
+alveolar adventitial fibroblast,2,Gucy1a1 | Pde5a,132862,132862,2.220446049250313e-16
+Alveolar fibroblast 1,1,Wnt2,132862,132862,0.0
+alveolar type 1 fibroblast cell,2,Limch1 | Npnt,132862,132862,2.220446049250313e-16
+Chondrocyte,2,Col2a1 | Hapln1,132862,132862,2.220446049250313e-16
+fibroblast of lung,3,Enpp2 | Grem2 | Hhip,132862,132862,2.220446049250313e-16
+Pericyte,2,Cspg4 | Pdgfrb,132862,132862,2.220446049250313e-16
+Proliferative mesenchymal progenitor,1,Top2a,132862,132862,2.220446049250313e-16
+Secondary crest myofibroblast,2,Fgf18 | Pdgfra,132862,132862,1.1102230246251565e-16
+vascular associated smooth muscle cell,3,Acta2 | Myh11 | Tagln,132862,132862,4.440892098500626e-16
+Vascular smooth muscle cell,2,Cnn1 | Itga7,132862,132862,3.3306690738754696e-16
+aveolar macrophage,5,Abcg1 | Chil3 | Ctsd | Marco | Siglec1,132862,132862,2.220446049250313e-16
+B cell,4,Cd19 | Cd79b | Ebf1 | Ms4a1,132862,132862,2.220446049250313e-16
+Basophil cell,2,Cd200r3 | Fcer1a,132862,132862,5.551115123125783e-17
+CD4+ T cell,3,Cd4 | Cd40lg | Lef1,132862,132862,2.220446049250313e-16
+CD8+ T cell,3,Cd3e | Cd8a | Cd8b1,132862,132862,2.220446049250313e-16
+Classical DC subset 1,2,Clec9a | Flt3,132862,132862,2.220446049250313e-16
+Classical DC subset 2,1,Clec10a,132862,132862,2.220446049250313e-16
+classical monocyte,2,Cybb | Tgfbi,132862,132862,2.220446049250313e-16
+conventional dendritic cell,3,Coro1a | Gm2a | Lsp1,132862,132862,2.220446049250313e-16
+Inflammatory monocyte,1,Itgam,132862,132862,2.220446049250313e-16
+Innate lymphoid cell,3,Gata3 | Il7r | Thy1,132862,132862,2.220446049250313e-16
+Interstitial macrophage,3,F13a1 | Slc40a1 | Stab1,132862,132862,2.220446049250313e-16
+lung interstitial macrophage,3,C1qb | Csf1r | H2-Eb1,132862,132862,2.220446049250313e-16
+Mast cell,2,Tpsab1 | Tpsb2,132862,132862,2.220446049250313e-16
+Mature DC subset,2,Ccr7 | Lad1,132862,132862,1.1102230246251565e-16
+Megakaryocyte/Platelet,2,Itga2b | Itgb3,132862,132862,3.3306690738754696e-16
+natural killer cell,4,Ccl5 | Il2rb | Klrk1 | Prf1,132862,132862,2.220446049250313e-16
+neutrophil,3,Csf3r | Il1b | S100a9,132862,132862,1.6653345369377348e-16
+non-classical monocyte,2,Itgal | Pou2f2,132862,132862,2.220446049250313e-16
+plasma cell,1,Jchain,132862,132862,5.551115123125783e-17
+T cell,3,Cd3d | Cd3g | Rac2,132862,132862,2.7755575615628914e-16
+T regulatory cell,3,Ctla4 | Foxp3 | Il2ra,132862,132862,2.220446049250313e-16
+Housekeeping,2,Actb | Eif3a,132862,132862,1.1102230246251565e-16
+Linage endothelial,1,Pecam1,132862,132862,4.440892098500626e-16
+Linage epithelial,1,Epcam,132862,132862,2.220446049250313e-16
+Linage immune,1,Ptprc,132862,132862,4.440892098500626e-16
+Linage mesenchymal,1,Col1a1,132862,132862,2.220446049250313e-16
+Active eosinophils,5,Cd274 | Il1rn | Ptgs2 | Tnf | Vegfa,132862,132862,4.440892098500626e-16
+Basal eosinophils,4,Icosl | Mmp9 | Rara | Tgfb1,132862,132862,2.220446049250313e-16
+Circulating eosinophils,2,Ccl9 | Cd24a,132862,132862,2.220446049250313e-16
+Eosinophils,4,Ccr3 | Epx | Il5ra | Siglecf,132862,132862,2.220446049250313e-16
+Hyaluronic acid synthesis,1,Has2,132862,132862,4.440892098500626e-16
