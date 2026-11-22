@@ -1,47 +1,12 @@
-
-# ==============================================================================
-# HAS2 PheWAS Volcano Plot Generation (Publication Ready - Log X-axis)
-# Description: Generates Figure 7 with directionally aligned betas,
-#              strict Bonferroni significance thresholds, and a pseudo-log10 
-#              transformed X-axis (symlog) to handle extreme outliers elegantly.
-# Dependencies: ggplot2, ggrepel, dplyr, readr, scales
-# ==============================================================================
+# Rebuild validated points from the same checkpoint used for Tables S3/S4.
 library(dplyr)
-library(readr)
 library(ggplot2)
 library(ggrepel)
-library(scales) # Required for the pseudo-log transformation
-
-# 1. Path Setup (Universal Relative Path)
-dir_path <- "."
-setwd(dir_path)
-
-# 2. Data Loading & Harmonization
-data_file <- "rs34048318_rs10505411_GWAS_Checkpoint.csv"
-if (!file.exists(data_file)) {
-  stop(paste("Data file not found:", data_file))
-}
-all_data <- read_csv(data_file, show_col_types = FALSE)
-
-# 3. Force Directional Alignment & Calculate Plotting Metrics
-plot_data <- all_data %>%
-  mutate(
-    beta = as.numeric(beta),
-    p = as.numeric(p),
-    target_ea = case_when(
-      rsid == "rs34048318" ~ "A",
-      rsid == "rs10505411" ~ "G",
-      TRUE ~ ea
-    ),
-    aligned_beta = ifelse(toupper(ea) == target_ea, beta, -beta)
-  ) %>%
-  group_by(rsid) %>%
-  mutate(
-    bonf_threshold_p = 0.05 / n(), 
-    p_bonferroni = p.adjust(p, method = "bonferroni"),
-    is_bonf_sig = p_bonferroni < 0.05
-  ) %>%
-  ungroup() %>%
+library(scales)
+source("figure7/run_python.R")
+directory <- screening_dir()
+run_figure7("prepare.py", directory)
+plot_data <- read.csv(file.path(directory, "figure7_points.csv"), stringsAsFactors = FALSE) %>%
   mutate(
     log10_p = -log10(p),
     point_color = case_when(
@@ -77,7 +42,7 @@ create_volcano <- function(data_subset, snp, target_allele, cell_type, bonf_p) {
     geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
     
     # Repel labels
-    geom_text_repel(aes(label = label_trait), size = 3.5, max.overlaps = 20, 
+    geom_text_repel(seed = 1, aes(label = label_trait), size = 3.5, max.overlaps = 20, 
                     box.padding = 0.5, point.padding = 0.3, segment.color = 'grey50') +
     theme_minimal() +
     theme(
@@ -99,15 +64,17 @@ create_volcano <- function(data_subset, snp, target_allele, cell_type, bonf_p) {
 # Panel A (rs34048318)
 data_rs34 <- plot_data %>% filter(rsid == "rs34048318")
 bonf_rs34 <- unique(data_rs34$bonf_threshold_p)
-p_rs34 <- create_volcano(data_rs34, "rs34048318", "A", "Fibroblast", bonf_rs34)
-ggsave("Figure_7A_rs34048318_Volcano_LogX.pdf", p_rs34, width = 9, height = 7)
-ggsave("Figure_7A_rs34048318_Volcano_LogX.png", p_rs34, width = 9, height = 7, dpi = 300)
+if (length(bonf_rs34) != 1L) stop("Expected valid fibroblast plotting data")
+p_rs34 <- create_volcano(data_rs34, "rs34048318", "A", "Cultured skin fibroblasts", bonf_rs34)
+ggsave(file.path(directory, "Figure_7A_rs34048318_Volcano_LogX.pdf"), p_rs34, width = 9, height = 7)
+ggsave(file.path(directory, "Figure_7A_rs34048318_Volcano_LogX.png"), p_rs34, width = 9, height = 7, dpi = 300)
 
 # Panel B (rs10505411)
 data_rs10 <- plot_data %>% filter(rsid == "rs10505411")
 bonf_rs10 <- unique(data_rs10$bonf_threshold_p)
-p_rs10 <- create_volcano(data_rs10, "rs10505411", "G", "Muscle/Smooth Muscle", bonf_rs10)
-ggsave("Figure_7B_rs10505411_Volcano_LogX.pdf", p_rs10, width = 9, height = 7)
-ggsave("Figure_7B_rs10505411_Volcano_LogX.png", p_rs10, width = 9, height = 7, dpi = 300)
+if (length(bonf_rs10) != 1L) stop("Expected valid skeletal muscle plotting data")
+p_rs10 <- create_volcano(data_rs10, "rs10505411", "G", "Skeletal muscle", bonf_rs10)
+ggsave(file.path(directory, "Figure_7B_rs10505411_Volcano_LogX.pdf"), p_rs10, width = 9, height = 7)
+ggsave(file.path(directory, "Figure_7B_rs10505411_Volcano_LogX.png"), p_rs10, width = 9, height = 7, dpi = 300)
 
 message(">> Success! Volcano plots with pseudo-log10 X-axis generated.")

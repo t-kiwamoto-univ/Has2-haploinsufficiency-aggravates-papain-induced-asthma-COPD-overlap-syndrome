@@ -38,7 +38,7 @@ To ensure rigorous scientific integrity and adhere to the rigorous peer-review s
 * **Spatial interpretation.** Coordinates and neighboring observations describe regional RNA co-detection. Protein localization and cell–cell signaling were not tested here.
 * **Figure 4 inputs and ranking.** The [spatial workflow](RNA-seqFISH_README.md) describes the fixed candidate list, counts per section, missing values, and the Table S6 ranking.
 * **MR visualization:** Figure 6D(a) and D(c) show coefficients and 95% confidence intervals on their source scales. Panels D(b) and E show odds ratios on a logarithmic axis.
-* **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) to maintain 100% directional transparency across human traits.
+* **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) after checking the reported target alleles and, for proxy rows, their reported phase mappings.
 * **Single-instrument MR:** Table 2 reports a Wald ratio for each tissue. Each estimate uses one SNP, so between-instrument heterogeneity and MR-Egger diagnostic tests are inapplicable.
 * **STROBE-MR Compliance:** Instrument strength is validated via variance explained and F-statistics ($F > 10$) to safeguard against weak instrument bias.
 
@@ -65,9 +65,9 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ├── figure6abc/                                                                # Regional inputs and submitted analysis/plot scripts
 ├── figure6de/                                                                 # Reproduce the revised Figure 6D–E forest plots
 ├── table2/                                                                    # Recalculate the two FEV1/FVC Wald ratios
-├── TableS7_MR.R                                                               # Robust PheWAS-MR screening across 23 traits
-├── Fig7_1_PheWAS_Extraction.R                                                 # OpenGWAS PheWAS extraction (with checkpoints)
-├── Fig7_2_PheWAS_Alignment_Export.R                                           # Downregulating allele alignment & export
+├── TableS7_MR.r                                                               # Robust PheWAS-MR screening across 23 traits
+├── Fig7_1_PheWAS_Extraction.r                                                 # OpenGWAS PheWAS extraction (with checkpoints)
+├── Fig7_2_PheWAS_Alignment_Export.r                                           # Downregulating allele alignment & export
 └── data/                                                                      # Shared input/output data directory
 ```
 
@@ -84,8 +84,9 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 | **Figure 6A–C and Table S8** | Cultured fibroblast HAS2 expression and FEV1/FVC (GCST007431) | [Instructions](Fig6ABC_coloc.md), `Fig6ABC_coloc.r` | R + Python |
 | **Figure 6D–E** | Reproduce the forest plots from the archived MR estimates | [Figure 6D–E instructions](figure6de/README.md) | Python |
 | **Table 2** | Recalculate FEV1/FVC Wald ratios from harmonized SNP coefficients | [Table 2 instructions](table2/README.md) | Base R |
-| **Table S7** | Systemic PheWAS-MR Matrix and F-statistics | `TableS7_MR.R` | R |
-| **Tables S8–S9** | Harmonized PheWAS Summary Tables (rs34048318 & rs10505411) | `Fig7_1_PheWAS_*`, `Fig7_2_PheWAS_*` | R |
+| **Table S7** | HPA cell-type expression data used for Figure 5 | `Fig5_S13_HPA.r` | R |
+| **Table S9** | Archived MR results for the main and additional outcomes | [MR results export](figure6de/HAS2_All_Outcomes_with_F_stat_final.csv) | CSV |
+| **Figure 7 and Tables S3–S4** | Target-oriented PheWAS, variant-specific correction, and volcano plots | [Figure 7 instructions](figure7/README.md) | Python 3 + R |
 
 ---
 
@@ -121,7 +122,7 @@ install.packages(c("ggplot2", "dplyr", "patchwork", "viridis", "ggrepel", "tidyr
 
 Scripts accessing the OpenGWAS database (PheWAS and PheWAS-MR modules) require a personal JSON Web Token (JWT).
 * **DO NOT** commit your active JWT token to this or any public repository.
-* Populate `[YOUR_API_TOKEN_HERE]` locally in your R environment prior to script execution.
+* For new Figure 7 requests, set the environment variable `OPENGWAS_JWT` locally. The archived Figure 7 analysis and plotting steps run offline.
 
 ---
 
