@@ -2,6 +2,10 @@
 
 Run these commands from the repository root. The three R entry points accept the same optional screening directory. Python 3.8+ (standard library) handles acquisition, validation and table export. R with ggplot2, dplyr, scales and ggrepel draws the panels. If R cannot locate your Python, set FIG7_PYTHON locally to the full interpreter path.
 
+## Trait selection for the published screen
+
+The [submitted search terms](phewas_selection_terms.txt) list all 56 terms. We used case-insensitive substring matching on OpenGWAS trait names and required a reported sample size of at least 10,000. For example, `flu` matched “Number of fluid intelligence questions attempted within time limit” (`ukb-b-2988`). The published Bonferroni denominators count distinct eligible datasets that returned an association for each variant: 1,631 for the cultured fibroblast variant rs34048318 and 1,590 for the skeletal muscle variant rs10505411.
+
 ## Reanalyse the archived checkpoint offline
 
 The authors' saved [OpenGWAS checkpoint](../data/screening/rs34048318_rs10505411_GWAS_Checkpoint.csv) is included in `data/screening/`. It contains study-level summary association records. Its SHA-256 is `d703b99ab6910676d219c966ab78262d2939ae141e5afa3653eb525b2b612ed1`. A fresh API run can return different results. The token is only needed for fresh acquisition.

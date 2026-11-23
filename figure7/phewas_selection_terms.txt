@@ -1,0 +1,9 @@
+Figure 7 OpenGWAS trait selection
+
+Trait names were matched against any of the following five case-insensitive expressions. Studies also required reported N >= 10000. The denominator was the number of distinct eligible datasets returning a result for each target variant.
+
+lung_inf_keywords <- "(?i)(lung|respirat|pneumonia|asthma|copd|bronch|pulmonary|infect|sepsis|covid|influenza|flu|tuberculosis|tb|ntm|mycobacteri|aspergill|cytomegalo|cmv|cryptococc|ards|acute lung injury|ali|respiratory failure|mesothelio)"
+immune_keywords   <- "(?i)(allergy|allergic|eczema|dermatitis|rheumatoid|arthritis|autoimmune|lupus|psoriasis)"
+cancer_keywords   <- "(?i)(cancer|carcinoma|melanoma|tumor|malignan|squamous|adenocarc|neoplasm)"
+cardio_stroke_keywords <- "(?i)(cardio|cardiovascular|heart|myocardial|coronary|stroke|infarction|ischemia|atrial|ventricular|cerebral)"
+bone_keywords     <- "(?i)(osteoporosis|fracture|bone)"
