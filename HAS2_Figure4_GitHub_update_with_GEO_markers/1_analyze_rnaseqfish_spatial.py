@@ -22,13 +22,13 @@ os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import gc
+from spatial_sections import coordinates_um, input_file, manifest, validate_labels
 from spatial_inputs import required_genes, require_sections
 import numpy as np
 import anndata as ad
 import pandas as pd
 import scanpy as sc
 import harmonypy as hm
-import squidpy as sq
 from scipy.sparse import csr_matrix
 import matplotlib.pyplot as plt
 
@@ -60,8 +60,7 @@ sc.logging.print_header()
 
 # Generalized relative directory structure for cross-platform reproducibility
 root_dir = "./data/"
-sample_names = ["250603WC1R", "250603WC1L", "250603WP1R", "250603WP1L", "250603HP1R", "250603HP1L"]
-adata_footer = "_rna_cnt_ith_dl10.h5ad"
+sample_names = list(manifest())
 os.makedirs(root_dir, exist_ok=True)
 
 sc.settings.figdir = root_dir
@@ -73,35 +72,21 @@ def main():
     # =========================================================
     print("Loading and concatenating samples...")
     adatas = []
-    for i, sample in enumerate(sample_names, start=1):
-        file_path = os.path.join(root_dir, f"038-1_{i}{adata_footer}")
-        
-        # Verify file existence to prevent runtime errors and guide the user
-        if not os.path.exists(file_path):
-            error_msg = (
-                f"\n[Error] Missing input file: {file_path}\n"
-                f"Please download the raw spatial transcriptomics datasets (.h5ad files) "
-                f"from the designated repository and place them in the "
-                f"'{root_dir}' directory before running this script."
-            )
-            raise FileNotFoundError(error_msg)
-            
+    for sample, row in manifest().items():
+        file_path = input_file(root_dir, row)
         adata_tmp = sc.read_h5ad(file_path)
         if not adata_tmp.n_obs:
             raise ValueError(f"Required section {sample} has no input observations")
-
-        
-        centroid = ["centroid_x_um", "centroid_y_um"]
-        if all(key in adata_tmp.obs for key in centroid):
-            adata_tmp.obsm["spatial"] = adata_tmp.obs[centroid].to_numpy(dtype=float)
-        if "spatial" not in adata_tmp.obsm or not np.isfinite(adata_tmp.obsm["spatial"]).all():
-            raise ValueError(f"{sample}: finite spatial coordinates required for neighborhood analysis")
-
-        adata_tmp.obs['sample_id'] = str(i)
+        validate_labels(adata_tmp.obs, sample)
+        coordinates_um(adata_tmp)
+        if "sample" in adata_tmp.obs:
+            adata_tmp.obs["sample"] = sample
+        adata_tmp.obs['sample_id'] = row['file_number']
         adata_tmp.obs['sample_name'] = sample
         adatas.append(adata_tmp)
 
     adata = ad.concat(adatas, join="inner")
+    adata.uns["spatial_units"] = "um"
     adata.obs_names_make_unique()
     adata.obs['sample_name'] = adata.obs['sample_name'].astype('category')
     

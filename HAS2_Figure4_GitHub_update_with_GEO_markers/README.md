@@ -92,7 +92,7 @@ The project utilizes universal relative pathing (`./data/`) for seamless cross-p
 ## Critical Configured Constants
 
 Core mathematical thresholds are standardized and explicitly declared across scripts:
-* **Spatial neighbors.** For Figure 4, the code uses the available section graph or computes six nearest neighbors from section coordinates.
+* **Spatial neighbors.** For Figure 4, the code rebuilds six nearest neighbors per observation within each section using verified micrometer coordinates. See the [section-to-file map](data/spatial_section_manifest.csv) and [spatial input instructions](RNA-seqFISH_README.md#section-identity-and-physical-coordinates).
 * **`EPSILON` / `EPSILON_Z = 1e-9`**: Numerical stability constant integrated into Z-score standardizations.
 * **`EPSILON_LOG2FC = 1e-3`**: Pseudo-count preventing zero-division singularities during Log2FC calculations.
 * **`MIN_EXPR_THRESHOLD = 0.05`**: Filtering threshold to exclude technical noise.

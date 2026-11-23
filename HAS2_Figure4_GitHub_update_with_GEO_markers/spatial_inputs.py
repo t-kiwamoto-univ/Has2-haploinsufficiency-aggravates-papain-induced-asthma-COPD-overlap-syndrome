@@ -32,7 +32,14 @@ def observation_column(obs, canonical, alias, alternatives=()):
 
 
 def sample_column(obs):
-    return observation_column(obs, "sample_name", "sample")
+    from spatial_sections import manifest, validate_labels
+
+    key = observation_column(obs, "sample_name", "sample")
+    for name, group in obs.groupby(key, observed=True, sort=False):
+        if name not in manifest():
+            raise ValueError(f"Unknown archived section {name!r}")
+        validate_labels(group, name)
+    return key
 
 
 def cell_column(obs, alternatives=()):
@@ -88,6 +95,16 @@ def normalized_overlay_expression(crop, gene):
     return values / peak if peak > 0 else values
 
 
+OVERLAY_REGIONS = [
+    {'smp': '250603WC1L', 'group': 'WT-PBS', 'name': 'Peribronchial', 'x': [1100, 1350], 'y': [500, 750], 'marker': 'Scgb1a1'},
+    {'smp': '250603WC1L', 'group': 'WT-PBS', 'name': 'Alveolar', 'x': [250, 500], 'y': [1250, 1500], 'marker': 'Sftpa1'},
+    {'smp': '250603WP1R', 'group': 'WT-Papain', 'name': 'Peribronchial', 'x': [1750, 2000], 'y': [250, 500], 'marker': 'Scgb1a1'},
+    {'smp': '250603WP1R', 'group': 'WT-Papain', 'name': 'Alveolar', 'x': [850, 1100], 'y': [900, 1150], 'marker': 'Sftpa1'},
+    {'smp': '250603HP1L', 'group': 'Has2+/- Papain', 'name': 'Peribronchial', 'x': [300, 550], 'y': [950, 1200], 'marker': 'Scgb1a1'},
+    {'smp': '250603HP1L', 'group': 'Has2+/- Papain', 'name': 'Alveolar', 'x': [1500, 1750], 'y': [250, 500], 'marker': 'Sftpa1'}
+]
+
+
 def overlay_regions(adata, sample_key, regions, genes, audit_path):
     """Validate prerequisites before writing and keep one count for every planned ROI."""
     import numpy as np
@@ -97,9 +114,8 @@ def overlay_regions(adata, sample_key, regions, genes, audit_path):
     require_sections(labels, [r["smp"] for r in regions])
     required_genes(expression_source(adata).var_names,
                    [*genes, *(r["marker"] for r in regions)])
-    xy = np.asarray(adata.obsm["spatial"])
-    if xy.ndim != 2 or xy.shape[0] != adata.n_obs or xy.shape[1] < 2:
-        raise ValueError("Expected x and y coordinates for each observation")
+    from spatial_sections import coordinates_um
+    xy = coordinates_um(adata)
     records, selections = [], []
     for r in regions:
         section_idx = np.flatnonzero(labels == r["smp"])

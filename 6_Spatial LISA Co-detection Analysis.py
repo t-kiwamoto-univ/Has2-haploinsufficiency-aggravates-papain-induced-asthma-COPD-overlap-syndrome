@@ -4,9 +4,9 @@
 # Formats: CSV, PDF, PNG
 # ==========================================
 import os
+from spatial_sections import section_weights
 from spatial_inputs import expression_source, required_genes, require_sections, sample_column
 import scanpy as sc
-import squidpy as sq
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -29,11 +29,6 @@ if not os.path.exists(file_path):
 print(f"Loading data from: {file_path}")
 adata = sc.read_h5ad(file_path)
 
-# --- FAILSAFE: Clear unstructured metadata to prevent anndata version conflicts ---
-# This prevents "No read method registered for IOSpec" errors caused by old PCA/log1p logs
-if hasattr(adata, 'uns'):
-    adata.uns.clear()
-    print("Cleared .uns metadata to prevent version compatibility issues.")
 
 # ==========================================
 # 1. Parameter Settings
@@ -44,7 +39,7 @@ SAMPLE_COL = sample_column(adata.obs)
 
 samples = ["250603WC1R", "250603WC1L", "250603WP1R", "250603WP1L", "250603HP1R", "250603HP1L"]
 
-# N_NEIGHBORS: Standard 6-neighbor configuration for hexagonal spatial grids (e.g., Visium)
+# N_NEIGHBORS: Six nearest observations within the same RNA-seqFISH lung section
 N_NEIGHBORS = 6
 # EPSILON: Mathematical constant to prevent zero-division errors during Z-score calculation
 EPSILON = 1e-9
@@ -59,7 +54,7 @@ os.makedirs(output_dir, exist_ok=True)
 # ==========================================
 # 2. Robust LISA Cluster Masking Function
 # ==========================================
-def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
+def calculate_lisa_mask(adata_subset, gene, W_norm):
     """
     Returns a boolean mask for High-High spatial clusters.
     Robustness update: Strictly requires raw expression > 0 alongside positive spatial lags
@@ -79,15 +74,6 @@ def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
     
     # Correct scaled negative values to 0 for proper calculation
     expr = np.maximum(expr, 0)
-    
-    # Calculate spatial neighbors explicitly to ensure version-agnostic reproducibility
-    if 'spatial_connectivities' not in adata_subset.obsp:
-        sq.gr.spatial_neighbors(adata_subset, coord_type="generic", n_neighs=n_neighbors)
-        
-    W = adata_subset.obsp['spatial_connectivities'].copy()
-    row_sums = W.sum(axis=1).A1
-    row_sums[row_sums == 0] = 1.0  # Prevent division by zero for isolated spots
-    W_norm = W.multiply(1.0 / row_sums[:, np.newaxis])
     
     spatial_lag = W_norm.dot(expr)
     
@@ -117,12 +103,13 @@ for smp in samples:
     adata_smp = adata[adata.obs[SAMPLE_COL] == smp].copy()
     
     # Calculate base gene mask (e.g., Has2)
-    has2_mask = calculate_lisa_mask(adata_smp, features[BASE_GENE])
+    weights = section_weights(adata_smp, N_NEIGHBORS)
+    has2_mask = calculate_lisa_mask(adata_smp, features[BASE_GENE], weights)
     total_has2_hh = has2_mask.sum()
     
     for partner in PARTNER_GENES:
         if total_has2_hh:
-            partner_mask = calculate_lisa_mask(adata_smp, features[partner])
+            partner_mask = calculate_lisa_mask(adata_smp, features[partner], weights)
             overlap = int((has2_mask & partner_mask).sum())
             ratio = overlap / total_has2_hh * 100
         else:

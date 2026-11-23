@@ -1,0 +1,7 @@
+file_number,section,group,side,archive_h5ad,geo_accession,geo_title
+1,250603WC1R,WC,right,038-1_1_rna_cnt_ith_dl10.h5ad,GSM9948336,WT-PBS Right Lung
+2,250603WC1L,WC,left,038-1_2_rna_cnt_ith_dl10.h5ad,GSM9948335,WT-PBS Left Lung
+3,250603WP1R,WP,right,038-1_3_rna_cnt_ith_dl10.h5ad,GSM9948338,WT-Papain Right Lung
+4,250603WP1L,WP,left,038-1_4_rna_cnt_ith_dl10.h5ad,GSM9948337,WT-Papain Left Lung
+5,250603HP1R,HP,right,038-1_5_rna_cnt_ith_dl10.h5ad,GSM9948340,Has2+/- Papain Right Lung
+6,250603HP1L,HP,left,038-1_6_rna_cnt_ith_dl10.h5ad,GSM9948339,Has2+/- Papain Left Lung

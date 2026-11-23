@@ -4,9 +4,9 @@
 # Sections are ordered by group: WT-PBS, WT-papain and Has2+/−-papain (one mouse per group).
 # ==========================================
 import os
+from spatial_sections import section_weights, coordinates_um
 from spatial_inputs import expression_source, required_genes, require_sections, sample_column
 import scanpy as sc
-import squidpy as sq
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -27,16 +27,13 @@ if 'adata' not in locals():
     print(f"Loading data from: {data_path}")
     adata = sc.read_h5ad(data_path)
 
-# --- FAILSAFE: Clear unstructured metadata to prevent anndata version conflicts ---
-if hasattr(adata, 'uns'):
-    adata.uns.clear()
-    print("Cleared .uns metadata to prevent version compatibility issues.")
 
 # ==========================================
 # 2. Parameter setup (Core genes and visuals)
 # ==========================================
 LISA_GENE = 'Has2'
 SAMPLE_COL = sample_column(adata.obs)
+coordinates_um(adata)
 DOT_SIZE = 20  # Point size for spatial scatter plots
 
 # Select core genes based on top signals
@@ -59,14 +56,7 @@ def calculate_lisa_mask(adata_subset, gene):
     else: expr = expr.flatten()
     
     expr = np.maximum(expr, 0)
-    if 'spatial_connectivities' not in adata_subset.obsp:
-        sq.gr.spatial_neighbors(adata_subset, coord_type="generic")
-        
-    W = adata_subset.obsp['spatial_connectivities'].copy()
-    row_sums = W.sum(axis=1).A1
-    row_sums[row_sums == 0] = 1.0 
-    W_norm = W.multiply(1.0 / row_sums[:, np.newaxis])
-    
+    W_norm = section_weights(adata_subset)
     spatial_lag = W_norm.dot(expr)
     
     # 1e-9 added to standard deviation to prevent zero-division errors

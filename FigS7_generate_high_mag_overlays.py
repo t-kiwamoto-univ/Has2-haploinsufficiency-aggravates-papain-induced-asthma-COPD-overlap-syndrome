@@ -7,7 +7,7 @@
 # ==============================================================================
 
 import os
-from spatial_inputs import (mark_empty_overlay, normalized_overlay_expression,
+from spatial_inputs import (OVERLAY_REGIONS, mark_empty_overlay, normalized_overlay_expression,
                             overlay_regions, sample_column)
 import scanpy as sc
 import numpy as np
@@ -33,14 +33,7 @@ def main():
     # ==========================================
     # Representative bounding boxes [x_min, x_max, y_min, y_max] selected based on 
     # whole-lung morphological observations to demonstrate typical niche environments.
-    crop_regions = [
-        {'smp': '250603WC1L', 'group': 'WT-PBS', 'name': 'Peribronchial', 'x': [1100, 1350], 'y': [500, 750], 'marker': 'Scgb1a1'},
-        {'smp': '250603WC1L', 'group': 'WT-PBS', 'name': 'Alveolar', 'x': [250, 500], 'y': [1250, 1500], 'marker': 'Sftpa1'},
-        {'smp': '250603WP1R', 'group': 'WT-Papain', 'name': 'Peribronchial', 'x': [1750, 2000], 'y': [250, 500], 'marker': 'Scgb1a1'},
-        {'smp': '250603WP1R', 'group': 'WT-Papain', 'name': 'Alveolar', 'x': [850, 1100], 'y': [900, 1150], 'marker': 'Sftpa1'},
-        {'smp': '250603HP1L', 'group': 'Has2+/- Papain', 'name': 'Peribronchial', 'x': [300, 550], 'y': [950, 1200], 'marker': 'Scgb1a1'},
-        {'smp': '250603HP1L', 'group': 'Has2+/- Papain', 'name': 'Alveolar', 'x': [1500, 1750], 'y': [250, 500], 'marker': 'Sftpa1'}
-    ]
+    crop_regions = OVERLAY_REGIONS
 
     # ==========================================
     # 3. Plotting Configuration & Execution

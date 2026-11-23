@@ -36,9 +36,9 @@ Run the commands from the repository root in your spatial analysis Python enviro
 
 | Starting point | Inputs |
 | --- | --- |
-| Preprocessing | Six original files named `038-1_1_rna_cnt_ith_dl10.h5ad` through `038-1_6_rna_cnt_ith_dl10.h5ad` in the recorded section order. Each needs centroid coordinates or an existing spatial embedding. |
+| Preprocessing | Six original files named `038-1_1_rna_cnt_ith_dl10.h5ad` through `038-1_6_rna_cnt_ith_dl10.h5ad` in the recorded section order. Each needs verified micrometer coordinates and must agree with the [section-to-file map](data/spatial_section_manifest.csv). |
 | Rebuilding the annotations | `processed_adata_final.h5ad` and the **original** `038-1_marker_genes.json` mapping each annotation label to its marker list. Preserve spelling, capitalization and the original version. |
-| Counting Figure 4 regions | The original `038-1_annotated_final.h5ad`, including section and annotation labels, Has2 expression and spatial coordinates or a neighborhood graph. |
+| Counting Figure 4 regions | The original `038-1_annotated_final.h5ad`, including section and annotation labels, Has2 expression and verified micrometer coordinates. |
 | Ranking Figure 4 candidates | The same annotated file and the full **archived** screening universe. Supply `figure4_candidates.tsv` (header `gene`, one symbol per line), or the archived OmniPath interaction-response JSON. File paths can also be passed explicitly. |
 
 The annotation writer uses `sample_name` and `cell_type_individual`. Downstream spatial scripts also accept the historical names `sample` and `cell_type`. Where an analysis needs a label, conflicting aliases cause an error. Numeric `sample_id` values are not section names. The heatmap and composition scripts read their annotated input from `data/` and keep their existing plot destinations.
@@ -93,7 +93,7 @@ The full-run directory is `data/Figure4_reanalysis/`. For a second run, add e.g.
 ## Reading the outputs
 
 - `run_inputs.json` records the matrix slot, metadata columns and input filenames. For a full run it also records the candidate-file SHA-256 and the numbers of supplied and matched genes.
-- `section_counts.csv` gives the denominators for every region. For each section the code intersects the annotation with observations positive for Has2 whose expression and row-normalized spatial lag both exceed their section means. It uses an available spatial graph restricted to that section, or builds a six-nearest-neighbor graph on section coordinates.
+- `section_counts.csv` gives the denominators for every region. For each section the code intersects the annotation with observations positive for Has2 whose expression and row-normalized spatial lag both exceed their section means. It rebuilds a directed six-nearest-neighbor graph separately for each section from verified micrometer coordinates. Every observation has six distinct other neighbors.
 - `candidate_coverage.csv` records the supplied candidate universe and matching measured features. The code reads expression from `adata.raw.X` where available (the preprocessing script stores log-normalized expression there), otherwise from `adata.X`. Check the expression scale in the archived object.
 - `All_candidates_*.csv` contains the four section means and the derived statistics for every measured candidate. An empty region produces `NA` for its section expression, the affected group mean, fold change and consistency. A measured zero in a nonempty region remains zero.
 - `Top10_LR_Signals_*.csv` contains candidates eligible for a four-section comparison. If any of the four regions for an annotation is empty, its ranking file has a header only. The other annotation can still be evaluated. `Figure4_section_audit.png/.pdf` visualizes this reanalysis with the left/right sections shown separately.
@@ -114,3 +114,19 @@ The scripts check required features in the expression matrix they use and stop w
 | Script 6, co-detection | `data/plots/co_detection/Has2_Codetection_Stats.csv` | Includes every section/partner pair and the counts for the section, Has2 region and overlap. A zero Has2-region denominator gives `NA` with a reason. With a positive denominator, zero overlap gives 0%. A group bar requires both sections, and estimable single-section points remain visible. |
 | Script 7, cell composition | `plots/microenvironment_composition/Has2_Microenv_Regions.csv` and `Has2_{partner}_Composition.csv` | Includes all four sections for each partner, with counts and a reason for an empty intersection. Those composition percentages are `NA`. The plot marks these sections and the two-section mean comparison is skipped for that partner. |
 | Script 5, expression heatmap | `plots/heatmap/Expression_Trends_Eligibility.csv` | Records the number of nonmissing observations per group and the reason when the fold change cannot be estimated for an evaluated gene/cell-type pair. The original eligible-only CSV and heatmap use the same count and detection thresholds. |
+
+## Section identity and physical coordinates
+
+[Section-to-file map for GSE343246](data/spatial_section_manifest.csv). File numbers 1–6 follow the archive order: WT–PBS right, left; WT–papain right, left; Has2 heterozygous–papain right, left. The lungs are paired within mouse (one mouse per group). The `archive_h5ad` column lists the six saved input filenames. The `geo_accession` and `geo_title` columns identify their GEO samples using the author's GSE343246 listing. The GEO display order differs from the archive order.
+
+Place the six decompressed H5AD files in `data/`. Keep the archived filenames, or retain their GEO filenames if they contain the matching GSM accession. The reader requires exactly one file per section and checks any file number embedded in the GEO filename. The saved archive name alone cannot independently establish the identity of an unlabelled, renamed file. Script 1 compares available sample, file-number, group and laterality labels with the manifest before assigning the canonical labels. It also checks the file number in observation IDs of the form `sampleN_cell…`.
+
+Use the paired columns `obs["centroid_x_um"]` and `obs["centroid_y_um"]`. The only fallback is a two-column `obsm["spatial"]` with an explicit, source-documented `uns["spatial_units"]` in micrometers. An unlabelled embedding or pixel-only coordinates are insufficient. With both micrometer sources present, their values must agree. The six-neighbor expression graphs in scripts 4, 6, 7 and 8 are rebuilt within each section. Marker-score smoothing in script 2 retains its separate, section-local Gaussian smoothing settings.
+
+To check the archived **annotated** file after downloading the repository, run this in its root using the spatial Python environment:
+
+```sh
+python check_spatial_sections.py data/038-1_annotated_final.h5ad
+```
+
+The six Figure S7 ROI counts in plotting order are **170, 526, 187, 431, 383, 399** (peribronchial then alveolar ROI for WC1L, WP1R and HP1L). They are ROI counts for these three illustrated sections; the check also verifies six other neighbors per observation across all six lung sections. The archived-file check does not rerun image processing or QC on the original six per-section files.

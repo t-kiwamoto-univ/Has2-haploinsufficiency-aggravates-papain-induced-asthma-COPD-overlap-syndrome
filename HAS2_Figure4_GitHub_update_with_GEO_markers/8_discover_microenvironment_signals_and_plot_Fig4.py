@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
+from spatial_sections import section_weights
 from spatial_inputs import cell_column, sample_column
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -46,17 +47,7 @@ def high_high(section):
     if not np.isfinite(expr).all():
         raise ValueError("Has2 expression contains non-finite values")
     expr = np.maximum(expr, 0)
-    if "spatial_connectivities" not in section.obsp:
-        if "spatial" not in section.obsm:
-            raise ValueError("Missing both spatial coordinates and neighborhood graph")
-        import squidpy as sq
-        sq.gr.spatial_neighbors(section, coord_type="generic", n_neighs=6)
-    weights = sparse.csr_matrix(section.obsp["spatial_connectivities"], dtype=float)
-    if weights.shape != (len(expr), len(expr)) or not np.isfinite(weights.data).all() or (weights.data < 0).any():
-        raise ValueError("Invalid spatial neighborhood graph")
-    totals = np.asarray(weights.sum(axis=1)).ravel()
-    totals[totals == 0] = 1
-    lag = weights.multiply(1 / totals[:, None]).dot(expr)
+    lag = section_weights(section).dot(expr)
     z_expr = (expr - expr.mean()) / (expr.std() + 1e-9)
     z_lag = (lag - lag.mean()) / (lag.std() + 1e-9)
     return (expr > 0) & (z_expr > 0) & (z_lag > 0)

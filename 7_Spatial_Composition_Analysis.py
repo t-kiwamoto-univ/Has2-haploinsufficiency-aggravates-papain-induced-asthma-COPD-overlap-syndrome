@@ -4,10 +4,10 @@
 # Outputs: Stacked bar charts per anatomical section
 # ==========================================
 import os
+from spatial_sections import section_weights
 from spatial_inputs import (STUDY_SECTIONS, cell_column, expression_source, required_genes,
                             require_sections, sample_column)
 import scanpy as sc
-import squidpy as sq
 import numpy as np
 import pandas as pd
 #import matplotlib.subplots as plt_subplots
@@ -47,7 +47,7 @@ TARGET_GROUPS = ["WP", "HP"]
 
 # Mathematical constant to prevent zero-division errors during Z-score calculation
 EPSILON = 1e-9
-# Standard 6-neighbor configuration for hexagonal spatial grids (e.g., Visium)
+# Six nearest observations within the same RNA-seqFISH lung section
 N_NEIGHBORS = 6
 
 # --- Typo Correction in Cell Types ---
@@ -72,7 +72,7 @@ features = required_genes(expression_source(sub_adata).var_names, [BASE_GENE, *P
 # ==========================================
 # 2. Robust LISA Hotspot Masking Function
 # ==========================================
-def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
+def calculate_lisa_mask(adata_subset, gene, W_norm):
     """
     Returns a boolean mask for High-High spatial clusters.
     """
@@ -87,14 +87,6 @@ def calculate_lisa_mask(adata_subset, gene, n_neighbors=N_NEIGHBORS):
         expr = expr.flatten()
     
     expr = np.maximum(expr, 0)
-    
-    if 'spatial_connectivities' not in adata_subset.obsp:
-        sq.gr.spatial_neighbors(adata_subset, coord_type="generic", n_neighs=n_neighbors)
-        
-    W = adata_subset.obsp['spatial_connectivities'].copy()
-    row_sums = W.sum(axis=1).A1
-    row_sums[row_sums == 0] = 1.0 
-    W_norm = W.multiply(1.0 / row_sums[:, np.newaxis])
     
     spatial_lag = W_norm.dot(expr)
     
@@ -117,8 +109,9 @@ def get_microenvironment_composition(partner_gene):
     rows = {}
     for smp in valid_samples:
         section = sub_adata[sub_adata.obs[SAMPLE_COL] == smp].copy()
-        base_mask = calculate_lisa_mask(section, features[BASE_GENE])
-        partner_mask = calculate_lisa_mask(section, features[partner_gene])
+        weights = section_weights(section, N_NEIGHBORS)
+        base_mask = calculate_lisa_mask(section, features[BASE_GENE], weights)
+        partner_mask = calculate_lisa_mask(section, features[partner_gene], weights)
         region = section.obs.loc[base_mask & partner_mask, 'cell_type_individual']
         n = len(region)
         region_records.append(dict(section=smp, partner=partner_gene, n_section=section.n_obs,

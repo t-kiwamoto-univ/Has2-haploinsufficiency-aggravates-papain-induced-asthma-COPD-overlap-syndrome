@@ -1,5 +1,6 @@
 import os
 import gc
+from spatial_sections import coordinates_um
 from spatial_inputs import read_marker_dictionary, required_genes, require_sections, sample_column
 import warnings
 import numpy as np
@@ -64,8 +65,7 @@ def apply_spatial_smoothing_gaussian(adata, data_df, sigma=20, n_neighbors=15):
         actual_neighbors = min(n_neighbors, len(coords) - 1)
         
         if actual_neighbors <= 0:
-            smoothed_df.loc[mask] = sub_raw_values
-            continue
+            raise ValueError(f"{sample}: marker smoothing requires another observation in this section")
             
         knn_graph = kneighbors_graph(coords, n_neighbors=actual_neighbors, mode='distance', include_self=False)
         distances, indices, indptr = knn_graph.data, knn_graph.indices, knn_graph.indptr
@@ -125,6 +125,7 @@ def main():
         raise FileNotFoundError(f"Processed data not found at {load_path}. Please run the preprocessing script first.")
         
     adata = sc.read_h5ad(load_path)
+    coordinates_um(adata)
     
     adata.obs["sample_name"] = adata.obs[sample_column(adata.obs)]
     require_sections(adata.obs["sample_name"], sample_names)
