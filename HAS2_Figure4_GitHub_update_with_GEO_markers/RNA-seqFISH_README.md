@@ -1,5 +1,13 @@
 # RNA-seqFISH spatial analysis
 
+## Quality control and Figure S10 eligibility
+
+**Quality control (Methods §2.8.5).** Script 1 calculates the percentage of total counts contributed by *Actb* and *Eif3a* together for each spatial observation and plots it as a QC metric (Figure S4A). The script applies two observation filters. It retains observations with at least 10 detected genes and a total count strictly below the 98th percentile. It computes that percentile across all six sections pooled, before either filter. Observations equal to the cutoff are excluded.
+
+**Heatmap (Methods §2.8.7).** In each pairwise comparison, script 5 pools the left and right lung sections within each group and evaluates each gene separately within each annotated cell type. It requires at least 10 observations with nonmissing expression in **each** group and positive expression in at least 10% of observations in **either** group. For eligible pairs, the group mean is calculated on the linear normalized expression scale after reversing the log1p transformation. The plotted value is log₂[(target mean + 0.01)/(comparison-group mean + 0.01)]. Panel A compares WT–papain with WT–PBS, and panel B compares *Has2* heterozygote–papain with WT–papain.
+
+The archived annotated dataset and the Figure S10 display list give 126 eligible cell-type/gene pairs (42 cell types × three genes) in each panel. Restricting the detection criterion to the target group would omit *Tgfbi* in eosinophils from panel A and *Tgfb1* in B cells, *Tgfb1* in CD8+ T cells and *Tgfbi* in CD8+ T cells from panel B. All four cells are colored in the archived figure.
+
 ## Study design and ranking
 
 The Figure 4 comparison includes one papain-treated mouse per genotype. The left and right lung sections come from the same mouse. Section means and their two-section average describe regional RNA co-detection. They do not establish a genotype effect or protein localization.

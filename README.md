@@ -36,6 +36,7 @@ To ensure rigorous scientific integrity and adhere to the rigorous peer-review s
 
 * **Spatial study design.** Each papain group contains one mouse. Left and right lung sections are anatomical observations from that mouse. Figure 4 ranks candidates descriptively. Section consistency is a ranking priority.
 * **Spatial interpretation.** Coordinates and neighboring observations describe regional RNA co-detection. Protein localization and cell–cell signaling were not tested here.
+* **Spatial QC and Figure S10.** The [spatial methods](RNA-seqFISH_README.md#quality-control-and-figure-s10-eligibility) specify the observation filters and the expression threshold for each cell-type/gene comparison.
 * **Figure 4 inputs and ranking.** The [spatial workflow](RNA-seqFISH_README.md) describes the fixed candidate list, counts per section, missing values, and the Table S6 ranking.
 * **MR visualization:** Figure 6D(a) and D(c) show coefficients and 95% confidence intervals on their source scales. Panels D(b) and E show odds ratios on a logarithmic axis.
 * **Directional Allele Alignment:** All PheWAS summary statistics are programmatically standardized to the ***HAS2*-downregulating allele** (`rs34048318-A` and `rs10505411-G`) after checking the reported target alleles and, for proxy rows, their reported phase mappings.
