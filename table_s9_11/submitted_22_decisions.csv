@@ -1,0 +1,23 @@
+gwas_id,trait,tissue,decision,stage,reason,retained_snp,beta,se,pval
+ebi-a-GCST90025949,Height,Cells - Cultured fibroblasts,reported,estimation,,,0.016837333,0.01381875,0.223056384
+ebi-a-GCST90025949,Height,Muscle - Skeletal,not_reported,unverified,unverified,,,,
+ukb-b-10215,Hand grip strength (right),Cells - Cultured fibroblasts,reported,estimation,,,-0.010499583,0.013107667,0.423116526
+ukb-b-10215,Hand grip strength (right),Muscle - Skeletal,reported,estimation,,,0.032957136,0.007628273,1.56E-05
+ebi-a-GCST90025998,Forced vital capacity (FVC),Cells - Cultured fibroblasts,reported,estimation,,,0.02125825,0.018607167,0.253256023
+ebi-a-GCST90025998,Forced vital capacity (FVC),Muscle - Skeletal,not_reported,unverified,unverified,,,,
+ebi-a-GCST90020053,Frailty index,Cells - Cultured fibroblasts,reported,estimation,,,0.005,0.029166667,0.863886791
+ebi-a-GCST90020053,Frailty index,Muscle - Skeletal,reported,estimation,,,0.009090909,0.016818182,0.588824311
+ebi-a-GCST90000027,Appendicular lean mass,Cells - Cultured fibroblasts,reported,estimation,,,0.017415583,0.022453417,0.437966436
+ebi-a-GCST90000027,Appendicular lean mass,Muscle - Skeletal,reported,estimation,,,0.030138955,0.013041182,0.020829537
+ukb-b-8909,Body fat percentage,Cells - Cultured fibroblasts,reported,estimation,,,-0.00828115,0.013595917,0.542464146
+ukb-b-8909,Body fat percentage,Muscle - Skeletal,reported,estimation,,,-0.010613091,0.007910955,0.179735802
+ukb-b-19393,Whole body fat mass,Cells - Cultured fibroblasts,reported,estimation,,,-0.013507417,0.017230167,0.433075324
+ukb-b-19393,Whole body fat mass,Muscle - Skeletal,reported,estimation,,,-0.008443,0.010025273,0.399691907
+ebi-a-GCST90025994,Body mass index,Cells - Cultured fibroblasts,reported,estimation,,,-0.027061083,0.016896333,0.109245193
+ebi-a-GCST90025994,Body mass index,Muscle - Skeletal,not_reported,unverified,unverified,,,,
+ebi-a-GCST90025982,Heel bone mineral density T-score,Cells - Cultured fibroblasts,reported,estimation,,,0.03187725,0.01643475,0.052425295
+ebi-a-GCST90025982,Heel bone mineral density T-score,Muscle - Skeletal,not_reported,unverified,unverified,,,,
+ukb-b-16446,Basal metabolic rate,Cells - Cultured fibroblasts,reported,estimation,,,-0.010853,0.011518333,0.346071308
+ukb-b-16446,Basal metabolic rate,Muscle - Skeletal,reported,estimation,,,0.011418773,0.006702,0.088421104
+ukb-b-4711,Usual walking pace,Cells - Cultured fibroblasts,reported,estimation,,,0.006529558,0.01116,0.558489978
+ukb-b-4711,Usual walking pace,Muscle - Skeletal,reported,estimation,,,0.004963455,0.006495227,0.444766243
