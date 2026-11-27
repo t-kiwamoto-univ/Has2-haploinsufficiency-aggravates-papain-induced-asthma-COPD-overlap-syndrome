@@ -1,6 +1,6 @@
 # Reproduce Figure 6D–E from the archived MR results
 
-Run these commands from the HAS2_analysis_2026 repository root after placing this figure6de directory beside figure6abc. The existing Figure 6A–C workflow supplies the upper panels. If that PNG already exists, start with the second command.
+Run these commands from the repository root. The existing Figure 6A–C workflow supplies the upper panels. If that PNG already exists, start with the second command.
 
 ```sh
 Rscript --vanilla Fig6ABC_coloc.r results/figure6abc

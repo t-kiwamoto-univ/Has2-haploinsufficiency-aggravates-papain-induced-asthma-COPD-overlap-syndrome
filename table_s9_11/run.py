@@ -91,7 +91,7 @@ def archive_table():
 
 
 def version_signature(input_csv, versions):
-    files = (input_csv, RFILE, HERE / "run.py", HERE / "outcomes.csv")
+    files = (input_csv, RFILE, ROOT / "mr_association_probe.R", HERE / "run.py", HERE / "outcomes.csv")
     signature = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     signature["R_and_packages"] = versions
     return json.dumps(signature, sort_keys=True)

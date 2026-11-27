@@ -4,6 +4,7 @@ library(dplyr)
 library(tidyr)
 library(readr)
 library(TwoSampleMR)
+source("mr_association_probe.R")
 
 input_file <- file.path("data", "HAS2_eQTL_GTEx_Portal.csv")
 
@@ -99,23 +100,30 @@ prepare_exposures <- function(destination) {
 
 fetch_outcome <- function(prepared, id, destination) {
   if (!id %in% outcome_ids) stop("Unexpected GWAS ID.")
-  exposure <- readRDS(prepared)$exposure
-  outcome <- extract_outcome_data(snps = exposure$SNP, outcomes = id)
-  if (is.null(outcome) || (is.data.frame(outcome) && nrow(outcome) == 0L)) {
-    # An unknown or inaccessible study must not become a cached no-data result.
-    meta <- ieugwasr::gwasinfo(id = id)
-    if (!is.data.frame(meta) || !id %in% meta$id) stop("Study availability could not be confirmed.")
-    writeLines("0", file.path(destination, "count.txt"))
-    return(invisible(NULL))
+  snps <- unique(readRDS(prepared)$exposure$SNP)
+  outcome <- extract_outcome_data(snps = snps, outcomes = id)
+  if (!is.null(outcome) && !is.data.frame(outcome)) stop("Unexpected outcome response.")
+  n <- NROW(outcome)
+  returned <- character()
+  if (n > 0L) {
+    required <- c("id.outcome", "SNP", "beta.outcome", "se.outcome",
+                  "effect_allele.outcome", "other_allele.outcome")
+    if (!all(required %in% names(outcome)) || !all(outcome$id.outcome %in% id) ||
+        !all(outcome$SNP %in% snps) || anyDuplicated(outcome$SNP)) {
+      stop("Unexpected outcome response.")
+    }
+    returned <- as.character(outcome$SNP)
   }
-  required <- c("id.outcome", "SNP", "beta.outcome", "se.outcome", "effect_allele.outcome")
-  if (!is.data.frame(outcome) || !all(required %in% names(outcome)) ||
-      anyNA(outcome$id.outcome) || !all(outcome$id.outcome == id) ||
-      !all(outcome$SNP %in% exposure$SNP)) {
-    stop("Unexpected outcome response.")
+  missing <- setdiff(snps, returned)
+  if (length(probe_missing_targets(missing, id))) {
+    # Never turn a conflicting or unformatted association into a cached absence.
+    stop("Follow-up association returned for a missing target; retry this study.")
   }
-  saveRDS(outcome, file.path(destination, "outcome.rds"))
-  writeLines(as.character(nrow(outcome)), file.path(destination, "count.txt"))
+  status <- ifelse(snps %in% returned, "returned", "absent_after_direct_and_proxy_queries")
+  write.csv(data.frame(id = id, SNP = snps, status = status),
+            file.path(destination, "target_status.csv"), row.names = FALSE)
+  if (n > 0L) saveRDS(outcome, file.path(destination, "outcome.rds"))
+  writeLines(as.character(n), file.path(destination, "count.txt"))
 }
 
 empty_summary <- function() {
@@ -180,7 +188,7 @@ main <- function(args) {
       if (!any(nzchar(paths))) stop("Python 3.8+ is required. Set MR23_PYTHON to its full path.")
       python <- paths[nzchar(paths)][1L]
     }
-    versions <- vapply(c("TwoSampleMR", "ieugwasr", "dplyr", "tidyr", "readr"),
+    versions <- vapply(c("TwoSampleMR", "ieugwasr", "dplyr", "tidyr", "readr", "httr", "jsonlite"),
                        function(p) as.character(utils::packageVersion(p)), character(1))
     rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
     status <- system2(python, shQuote(c("mr23_run.py", rscript,

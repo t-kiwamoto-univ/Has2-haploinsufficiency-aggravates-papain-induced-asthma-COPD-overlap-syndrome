@@ -1,4 +1,3 @@
-[Fig6ABC_coloc.md](https://github.com/user-attachments/files/35226387/Fig6ABC_coloc.md)
 # Reproduce Figure 6A–C and the fibroblast row of Table S8
 
 The analysis compares cultured skin fibroblast *HAS2* expression with FEV1/FVC

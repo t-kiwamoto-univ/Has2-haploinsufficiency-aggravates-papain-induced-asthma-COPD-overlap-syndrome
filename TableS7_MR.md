@@ -4,7 +4,7 @@
 
 ## Inputs and execution
 
-Run from the repository root with R, TwoSampleMR, ieugwasr (1.1.0+), dplyr, tidyr, readr and Python 3.8+ (standard library). Keep `mr23_run.py` beside `TableS7_MR.r`. The R entry point finds Python on PATH, or accepts the interpreter path in `MR23_PYTHON`. The original GTEx Portal exposure export is included at `data/HAS2_eQTL_GTEx_Portal.csv`. Its required columns are `Variant Id`, `SNP Id`, `Tissue`, `NES` and `P-Value`.
+Run from the repository root with R, TwoSampleMR, ieugwasr (1.1.0+), dplyr, tidyr, readr, httr, jsonlite and Python 3.8+ (standard library). Keep `mr23_run.py` and `mr_association_probe.R` beside `TableS7_MR.r`. The R entry point finds Python on PATH, or accepts the interpreter path in `MR23_PYTHON`. The original GTEx Portal exposure export is included at `data/HAS2_eQTL_GTEx_Portal.csv`. Its required columns are `Variant Id`, `SNP Id`, `Tissue`, `NES` and `P-Value`.
 
 Set the environment variable `OPENGWAS_JWT` locally before running. For example, set it in your user-level R environment file, restart R, and check availability using `nzchar(Sys.getenv("OPENGWAS_JWT"))`. This check prints only TRUE or FALSE. The clumping and outcome-fetch steps read this environment variable. Keep the same R/Python environment when resuming.
 
@@ -22,11 +22,11 @@ The MR export preserves the original MR columns and adds `id.exposure`, `id.outc
 
 ## Status and retry
 
-Run the same command to start or resume. A new run saves the clumped exposure and the list of 23 requested GWAS IDs before querying outcomes. Each study is fetched with `TwoSampleMR::extract_outcome_data()` using the original direct/proxy settings. A response becomes reusable after its per-ID files have been saved together. Returned rows are counted before allele harmonisation.
+Run the same command to start or resume. A new run saves the clumped exposure and the list of 23 requested GWAS IDs before querying outcomes. Each study is fetched with `TwoSampleMR::extract_outcome_data()` using the original direct/proxy settings. For any missing target, including when the other tissue’s SNP was returned, the workflow verifies the study ID and checks the missing targets with both a direct-only and a proxy-enabled association request (r² ≥ 0.8). Both requests must succeed and return empty arrays for an absence to be accepted. An HTTP error, invalid response, or returned follow-up record leaves the study unresolved. After these checks, the workflow commits the entire per-ID directory, including `target_status.csv` with one row per requested SNP. Returned rows are counted before allele harmonisation.
 
 | File under `data/` | How to read it |
 | --- | --- |
-| `mr23_acquisition_status.csv` | One row for each of the 23 requested IDs. `success` means associations were returned. `no_data` means the extractor returned zero usable association records and the study ID was confirmed in metadata. `failed` means the request or response validation failed. `pending` means no confirmed result yet, for example after interruption or a rate limit. `returned_rows` counts pre-harmonisation records. |
+| `mr23_acquisition_status.csv` | One row for each of the 23 requested IDs. `success` means associations were returned. `no_data` means that no target returned a formatted record and both follow-up queries confirmed absence for all targets. `failed` means the request or response validation failed. `pending` means no confirmed result yet, for example after interruption or a rate limit. `returned_rows` counts pre-harmonisation records. |
 | `HAS2_All_Outcomes_with_F_stat.partial.csv` | Estimates from the successful IDs when some IDs remain unresolved. If none returned usable data, the partial CSV has only its header. The process exits with an error so unattended runs can detect incomplete acquisition. |
 | `HAS2_All_Outcomes_with_F_stat.csv` | Published by the workflow only when all requested IDs are classified as `success` or `no_data` and estimation/export succeeds. A pre-existing file with this name is preserved during a partial run. Use the status CSV and the explicitly named partial output for the current run. |
 | `mr23_checkpoint/` | Working files for resume. Keep this folder and the status CSV together. Its file lock prevents concurrent writers. |

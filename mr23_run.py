@@ -40,11 +40,18 @@ def save_status(directory, ledger):
             tmp.unlink()
 
 
-def receipt(folder):
+def receipt(folder, study):
     count = int((folder / "count.txt").read_text().strip())
     payload = folder / "outcome.rds"
     if count < 0 or (count > 0) != payload.is_file() or (count and not payload.stat().st_size):
         raise ValueError(f"Incomplete outcome receipt: {folder.name}")
+    with (folder / "target_status.csv").open(encoding="utf-8-sig", newline="") as stream:
+        targets = list(csv.DictReader(stream))
+    if (not targets or len({r["SNP"] for r in targets}) != len(targets)
+            or any(r["id"] != study or not r["SNP"] or r["status"] not in
+                   ("returned", "absent_after_direct_and_proxy_queries") for r in targets)
+            or sum(r["status"] == "returned" for r in targets) != count):
+        raise ValueError(f"Inconsistent target status: {folder.name}")
     return count
 
 
@@ -59,6 +66,8 @@ def error_reason(output):
         return "Missing OPENGWAS_JWT"
     if "availability could not be confirmed" in output:
         return "Study availability could not be confirmed"
+    if "Follow-up association returned" in output:
+        return "Conflicting follow-up association"
     return "R outcome request failed"
 
 
@@ -99,7 +108,7 @@ def run(directory, signature, worker, pause=time.sleep):
         for study in ids:
             target = state / study
             if target.exists():
-                n = receipt(target)
+                n = receipt(target, study)
                 ledger[study].update(status="success" if n else "no_data", returned_rows=n, detail="")
         save_status(directory, ledger)
 
@@ -123,7 +132,7 @@ def run(directory, signature, worker, pause=time.sleep):
                         info.update(status="failed", detail=detail, returned_rows="")
                         defer = detail in ("HTTP 401", "HTTP 403", "HTTP 429", "Missing OPENGWAS_JWT")
                     else:
-                        n = receipt(stage)
+                        n = receipt(stage, study)
                         stage.rename(state / study)
                         info.update(status="success" if n else "no_data", returned_rows=n, detail="")
                 save_status(directory, ledger)
@@ -165,7 +174,7 @@ def main():
     rscript, versions = sys.argv[1:]
     rfile = ROOT / "TableS7_MR.r"
     directory = ROOT / "data"
-    inputs = [directory / "HAS2_eQTL_GTEx_Portal.csv", rfile, Path(__file__)]
+    inputs = [directory / "HAS2_eQTL_GTEx_Portal.csv", rfile, ROOT / "mr_association_probe.R", Path(__file__)]
     signature = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     signature["package_versions"] = versions
 

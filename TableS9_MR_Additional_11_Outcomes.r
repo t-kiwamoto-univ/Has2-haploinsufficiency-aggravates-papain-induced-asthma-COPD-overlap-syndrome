@@ -54,24 +54,7 @@ prepare <- function(destination) {
   saveRDS(list(clumped = exposure_clumped, strength = strength,
                eligible = instruments$Tissue), destination)
 }
-# When a formatted record is absent, distinguish verified absence from a failed
-# request. Preserve these diagnostic responses along with the formatted response.
-probe_missing <- function(snps, id, proxies) {
-  reply <- ieugwasr::api_query("associations", query = list(variant = unname(as.list(snps)),
-    id = list(id), proxies = proxies, r2 = 0.8, align_alleles = 1,
-    palindromes = 1, maf_threshold = 0.3))
-  httr::stop_for_status(reply)
-  body <- httr::content(reply, as = "text", encoding = "UTF-8")
-  if (!startsWith(trimws(body), "[")) stop("Unexpected association response.")
-  rows <- jsonlite::fromJSON(body, simplifyVector = FALSE)
-  for (row in rows) {
-    if (!is.list(row) || !identical(row$id, id) || !isTRUE(row$rsid %in% snps) ||
-        !all(c("beta", "se", "ea", "nea", "p") %in% names(row))) {
-      stop("Invalid association for requested ID/SNP.")
-    }
-  }
-  rows
-}
+source("mr_association_probe.R")
 
 fetch <- function(inputs, id, destination) {
   snps <- unique(inputs$clumped$SNP)
@@ -88,9 +71,7 @@ fetch <- function(inputs, id, destination) {
     }
     missing <- setdiff(snps, records$SNP)
     if (length(missing)) {
-      meta <- ieugwasr::gwasinfo(id = id)
-      if (!is.data.frame(meta) || !id %in% meta$id) stop("Study ID could not be confirmed.")
-      probes <- c(probe_missing(missing, id, 0L), probe_missing(missing, id, 1L))
+      probes <- probe_missing_targets(missing, id)
       # A later probe with usable data contradicts the extractor. Retry the acquisition.
       has_number <- function(x) length(x) == 1L && is.finite(suppressWarnings(as.numeric(x)))
       if (any(vapply(probes, function(row) has_number(row$beta) || has_number(row$p), logical(1)))) {

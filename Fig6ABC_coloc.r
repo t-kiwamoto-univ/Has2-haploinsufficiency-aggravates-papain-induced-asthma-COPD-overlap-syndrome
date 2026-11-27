@@ -4,7 +4,7 @@ args <- commandArgs(trailingOnly = TRUE)
 if (length(args) > 1L) stop("Usage: Rscript --vanilla Fig6ABC_coloc.r [output_dir]")
 workflow <- "figure6abc"
 if (!file.exists(file.path(workflow, "recalculate.R"))) {
-  stop("Run this script from the HAS2_analysis_2026 repository root.")
+  stop("Run this script from the repository root.")
 }
 
 out <- if (length(args)) args[[1L]] else file.path("results", "figure6abc")
